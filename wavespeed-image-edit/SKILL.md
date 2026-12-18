@@ -84,14 +84,15 @@ python3 ~/.gemini/config/skills/wavespeed-image-edit/scripts/stitch-back.py \
   --orig /path/to/original_full.jpg \
   --edited /path/to/edited_crop.png \
   --crop-box 0,0,796,610 \
+  --color-mode match-orig \
   --out /path/to/full_stitched.png \
   --scale 2
 ```
 
 脚本会自动完成：
 1. 边缘特征配准（修正编辑模型因比例微调产生的数像素偏移）；
-2. 基于重叠区域拟合 3D 色彩映射（LUT），将未重绘区域同步重打光到一致的色温与明暗；
-3. 接缝处平滑羽化与残留亮度梯度过渡。
+2. 色彩统一：默认 `--color-mode match-orig`（保持原图未编辑区域像素与色度 100% 不变，将重绘区域的白平衡与色度反向对齐回原图，避免原图发灰或深色偏紫）；如需整图转向重绘区的色调，可传 `--color-mode relight-orig`；
+3. 接缝处平滑羽化融合。
 
 ## 错误排查
 
