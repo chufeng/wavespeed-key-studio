@@ -311,7 +311,7 @@
       flex-shrink: 0;
     }
     .model-menu {
-      max-height: 390px;
+      max-height: min(520px, calc(100vh - 170px));
       padding: 0;
       overflow: hidden;
       flex-direction: column;
@@ -369,9 +369,25 @@
       font-variant-numeric: tabular-nums;
     }
     .model-menu-list {
+      flex: 1;
+      min-height: 0;
+      max-height: min(430px, calc(100vh - 255px));
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 5px;
-      max-height: 280px;
+      scrollbar-width: thin;
+      scrollbar-color: #c4c4cc #f4f4f5;
+    }
+    .model-menu-list::-webkit-scrollbar { width: 7px; }
+    .model-menu-list::-webkit-scrollbar-track { background: #f4f4f5; }
+    .model-menu-list::-webkit-scrollbar-thumb {
+      background: #c4c4cc;
+      border-radius: 999px;
+    }
+    .model-menu-list::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+    .model-menu-list .dropdown-item {
+      content-visibility: auto;
+      contain-intrinsic-size: 50px;
     }
     .model-opt-sub {
       font-size: 11px;
@@ -2233,15 +2249,14 @@
       const listEl = document.getElementById('modelMenuList');
       const countEl = document.getElementById('modelMenuCount');
       const matches = getFilteredModels();
-      const shown = matches.slice(0, 120);
       if (countEl) {
-        countEl.textContent = matches.length > shown.length ? `${shown.length}/${matches.length}` : `${matches.length} 个`;
+        countEl.textContent = `共 ${matches.length} 个`;
       }
-      if (shown.length === 0) {
+      if (matches.length === 0) {
         listEl.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:12.5px;color:#71717a;">未找到匹配模型</div>`;
         return;
       }
-      listEl.innerHTML = shown.map((m) => {
+      listEl.innerHTML = matches.map((m) => {
         const subId = m.id === 'seedream-5.5' ? '文生图 / 编辑自动切换' : (m.t2i || m.id);
         const typeLabel = m.id === 'seedream-5.5' ? '' : m.rawType === 'text-to-image' ? '文生图' : m.rawType === 'image-to-image' ? '图生图' : m.rawType ? '工具' : '';
         return `
