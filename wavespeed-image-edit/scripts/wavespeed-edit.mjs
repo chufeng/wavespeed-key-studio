@@ -271,7 +271,11 @@ async function main() {
   }
 
   const payload = buildPayload(opts, imageUrls);
-  const endpoint = `${API_BASE}/${opts.model}`;
+  const resolvedModel =
+    imageUrls.length === 0 && opts.model === 'bytedance/seedream-v5.5/edit'
+      ? 'bytedance/seedream-v5.5'
+      : opts.model;
+  const endpoint = `${API_BASE}/${resolvedModel}`;
   console.log(`Submitting task to ${endpoint} ...`);
 
   const submitRes = await fetch(endpoint, {
@@ -347,7 +351,7 @@ async function main() {
     console.log(
       JSON.stringify({
         taskId,
-        model: opts.model,
+        model: resolvedModel,
         status,
         outputs,
         savedFiles,
