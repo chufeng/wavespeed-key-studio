@@ -311,13 +311,119 @@
       flex-shrink: 0;
     }
     .model-menu {
-      max-height: min(520px, calc(100vh - 170px));
+      position: fixed;
+      left: 18px;
+      top: 120px;
+      right: auto;
+      width: min(940px, calc(100vw - 36px));
+      max-height: min(560px, calc(100vh - 140px));
       padding: 0;
       overflow: hidden;
       flex-direction: column;
+      z-index: 80;
+    }
+    .model-menu.all-mode {
+      width: min(440px, calc(100vw - 36px));
     }
     .select-wrap.open .model-menu {
       display: flex;
+    }
+    .model-mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .model-mode-tab {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .model-mode-tab.active {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+    }
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px;
+      overflow-y: auto;
+      max-height: min(470px, calc(100vh - 200px));
+    }
+    .featured-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid #e4e4e7;
+      border-radius: 9px;
+      background: #ffffff;
+      text-align: left;
+      font-size: 13.5px;
+      color: var(--text);
+      transition: background 0.12s, border-color 0.12s;
+      min-width: 0;
+    }
+    .featured-card:hover {
+      background: #f4f4f6;
+      border-color: #d4d4d8;
+    }
+    .featured-card.active {
+      background: #ececef;
+      border-color: #a1a1aa;
+      font-weight: 600;
+    }
+    .featured-card-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .featured-card-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .featured-card-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .new-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: #f3c4fb;
+      color: #4a044e;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .info-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #a1a1aa;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 900px) {
+      .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .featured-grid { grid-template-columns: 1fr; }
     }
     .model-menu-head {
       padding: 8px 8px 6px;
@@ -595,37 +701,72 @@
     .ref-drop-zone:hover { color: var(--text); }
     .ref-preview-wrap {
       margin-top: 8px;
-      position: relative;
-      border-radius: 7px;
-      overflow: hidden;
-      border: 1px solid var(--border-light);
-      background: #ffffff;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      padding: 6px;
+      padding: 4px 4px 2px;
     }
     .ref-preview-img {
-      width: 58px;
-      height: 58px;
+      width: 84px;
+      height: auto;
+      max-height: 112px;
       object-fit: cover;
-      border-radius: 5px;
+      border-radius: 8px;
       flex-shrink: 0;
       background: #f4f4f5;
+      border: 1px solid var(--border-light);
       cursor: zoom-in;
     }
-    .ref-preview-meta {
-      flex: 1;
-      min-width: 0;
-      font-size: 12px;
-      color: var(--text-secondary);
-      overflow: hidden;
+    .ref-preview-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-right: 4px;
     }
-    .ref-preview-name {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-weight: 500;
+    .mention-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .mention-bar.show {
+      display: flex;
+    }
+    .mention-chip {
+      border: none;
+      background: var(--lime);
+      color: #18181b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      cursor: pointer;
+    }
+    .mention-chip:hover { background: var(--lime-hover); }
+    .opt-style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      margin: 6px 0 10px;
+    }
+    .opt-style-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .opt-style-chip.active {
+      background: #18181b;
+      color: #fff;
+      border-color: #18181b;
     }
     .ref-preview-sub {
       color: var(--text-muted);
@@ -1414,21 +1555,29 @@
             </button>
             <div id="modelMenu" class="dropdown-menu model-menu" role="listbox">
               <div class="model-menu-head">
-                <div class="model-search-row">
-                  <input id="modelSearchInput" class="model-search" type="text" placeholder="搜索模型名或 ID（如 nano-banana、gpt、qwen）" autocomplete="off">
-                  <button id="modelRefreshBtn" class="icon-btn sm" type="button" title="从 WaveSpeed 刷新全部模型">
+                <div class="model-mode-tabs">
+                  <button id="modelTabFeatured" class="model-mode-tab active" type="button">主流模型 (26)</button>
+                  <button id="modelTabAll" class="model-mode-tab" type="button">全部模型</button>
+                  <span style="flex:1;"></span>
+                  <button id="modelRefreshBtn" class="icon-btn sm" type="button" title="从 WaveSpeed 刷新模型列表与价格">
                     <svg id="modelRefreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
                   </button>
                 </div>
-                <div class="model-filter-row">
-                  <button class="filter-chip active" data-filter="gen" type="button">生图/编辑</button>
-                  <button class="filter-chip" data-filter="t2i" type="button">文生图</button>
-                  <button class="filter-chip" data-filter="i2i" type="button">图生图</button>
-                  <button class="filter-chip" data-filter="tools" type="button">工具</button>
-                  <span id="modelMenuCount" class="model-menu-count">5 个</span>
+                <div id="modelAllControls" style="display:none;">
+                  <div class="model-search-row">
+                    <input id="modelSearchInput" class="model-search" type="text" placeholder="搜索模型名或 ID（如 nano-banana、gpt、qwen）" autocomplete="off">
+                  </div>
+                  <div class="model-filter-row">
+                    <button class="filter-chip active" data-filter="gen" type="button">生图/编辑</button>
+                    <button class="filter-chip" data-filter="t2i" type="button">文生图</button>
+                    <button class="filter-chip" data-filter="i2i" type="button">图生图</button>
+                    <button class="filter-chip" data-filter="tools" type="button">工具</button>
+                    <span id="modelMenuCount" class="model-menu-count">共 0 个</span>
+                  </div>
                 </div>
               </div>
-              <div id="modelMenuList" class="model-menu-list"></div>
+              <div id="modelFeaturedGrid" class="featured-grid"></div>
+              <div id="modelMenuList" class="model-menu-list" style="display:none;"></div>
             </div>
           </div>
         </div>
@@ -1439,7 +1588,7 @@
             <span class="label-left">
               提示词
               <span class="req-dot" title="必填"></span>
-              <button id="magicPromptBtn" class="icon-btn sm" type="button" title="插入精选提示词">
+              <button id="magicPromptBtn" class="icon-btn sm" type="button" title="提示词增强器（WaveSpeed 官方接口，$0.001/次）">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
               </button>
               <button id="historyPromptBtn" class="icon-btn sm" type="button" title="历史提示词">
@@ -1451,6 +1600,7 @@
             </button>
           </div>
           <textarea id="promptInput" class="prompt-input" placeholder="描述你想生成的图像..."></textarea>
+          <div id="refMentionBar" class="mention-bar"></div>
           <div id="promptPopover" class="mini-popover"></div>
         </div>
 
@@ -1725,112 +1875,142 @@
       <rect x="15.5" y="6" width="2.5" height="10" rx="1.25" fill="#4f46e5"/>
     </svg>`;
 
+    const OPENAI_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="1.6" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.5"/><path d="M12 2.5a4.5 4.5 0 0 1 4.1 6.3M20.2 7.2a4.5 4.5 0 0 1-1.9 7.3M20.2 16.8a4.5 4.5 0 0 1-6.9 2.2M12 21.5a4.5 4.5 0 0 1-4.1-6.3M3.8 16.8a4.5 4.5 0 0 1 1.9-7.3M3.8 7.2a4.5 4.5 0 0 1 6.9-2.2" stroke-linecap="round"/>
+    </svg>`;
+
+    const GOOGLE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.5a4.7 4.7 0 0 1-2 3.1v2.6h3.3c1.9-1.8 3-4.4 3-7.6z"/>
+      <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.6c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3v2.7A10 10 0 0 0 12 22z"/>
+      <path fill="#FBBC05" d="M6.4 13.8a6 6 0 0 1 0-3.6V7.5H3a10 10 0 0 0 0 9l3.4-2.7z"/>
+      <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3 7.5l3.4 2.7C7.2 7.8 9.4 6 12 6z"/>
+    </svg>`;
+
+    const KLING_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M5 12a7 7 0 0 1 7-7" stroke="#06b6d4"/>
+      <path d="M12 5a7 7 0 0 1 7 7" stroke="#3b82f6"/>
+      <path d="M19 12a7 7 0 0 1-7 7" stroke="#84cc16"/>
+      <path d="M12 19a7 7 0 0 1-7-7" stroke="#10b981"/>
+    </svg>`;
+
+    const MINIMAX_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 14v-4M7 17V7M11 19V5M15 16V8M19 14v-4M21 12v0"/>
+    </svg>`;
+
+    const QWEN_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3l6.5 3.7v7.6L12 18l-6.5-3.7V6.7L12 3z" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="12" cy="10.5" r="2.8" fill="#4f46e5"/>
+    </svg>`;
+
+    const WAN_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3l7 4v8l-7 4-7-4V7l7-4z" stroke="#6366f1" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M8.5 9.5L11 14l2-3.5 2.5 3.5" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+
+    const FLUX_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 18L10 6l7 12H3z"/><path d="M12 18l4.5-7.5L21 18h-9z"/>
+    </svg>`;
+
+    const PH3_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8" fill="#7c3aed" opacity="0.16" stroke="#7c3aed" stroke-width="1.8"/>
+      <text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6d28d9" font-family="sans-serif">P</text>
+    </svg>`;
+
     const OTHER_ICON = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <rect x="2" y="2" width="16" height="16" rx="4" fill="#f4f4f5" stroke="#d4d4d8"/>
       <path d="M10 5.5l1.3 3.2L14.5 10l-3.2 1.3L10 14.5l-1.3-3.2L5.5 10l3.2-1.3L10 5.5z" fill="#52525b"/>
     </svg>`;
 
-    const MODELS = [
-      {
-        id: 'seedream-5.5',
-        name: 'Seedream 5.5',
-        badge: '热门',
-        t2i: 'bytedance/seedream-v5.5',
-        edit: 'bytedance/seedream-v5.5/edit',
-        maxImages: 10,
-        supportsAspect: true,
-        supportsRes: ['1k', '1.5k', '2k', '3k'],
-        supportsFmt: ['png', 'jpeg'],
-        supportsBg: true,
-        supportsSize: false,
-        supportsStrength: false,
-        supportsSeed: false,
-        discount: 0.05,
-        icon: SEEDREAM_ICON,
-        price(res, hasRefs) {
-          if (hasRefs) {
-            if (res === '2k') return 0.04;
-            if (res === '3k') return 0.085;
-            return 0.028;
-          }
-          if (res === '2k') return 0.035;
-          if (res === '3k') return 0.079;
-          return 0.02;
-        },
-      },
-      {
-        id: 'seedream-4.5',
-        name: 'Seedream 4.5',
-        badge: '',
-        t2i: 'bytedance/seedream-v4.5',
-        edit: 'bytedance/seedream-v4.5/edit',
-        maxImages: 10,
-        supportsAspect: false,
-        supportsRes: null,
-        supportsFmt: null,
-        supportsBg: false,
-        supportsSize: true,
-        supportsStrength: false,
-        supportsSeed: false,
-        discount: 0,
-        icon: SEEDREAM_ICON,
-        price: () => 0.04,
-      },
-      {
-        id: 'qwen-edit-plus',
-        name: 'Qwen Image Edit Plus',
-        badge: '',
-        t2i: 'wavespeed-ai/qwen-image/edit-plus',
-        edit: 'wavespeed-ai/qwen-image/edit-plus',
-        maxImages: 3,
-        supportsAspect: false,
-        supportsRes: null,
-        supportsFmt: ['jpeg', 'png', 'webp'],
-        supportsBg: false,
-        supportsSize: true,
-        supportsStrength: false,
-        supportsSeed: true,
-        discount: 0,
-        icon: OTHER_ICON,
-        price: () => 0.02,
-      },
-      {
-        id: 'nano-banana-pro-edit',
-        name: 'Nano Banana Pro Edit',
-        badge: '',
-        t2i: 'google/nano-banana-pro/edit',
-        edit: 'google/nano-banana-pro/edit',
-        maxImages: 14,
-        supportsAspect: true,
-        supportsRes: ['1k', '2k', '4k'],
-        supportsFmt: ['png', 'jpeg'],
-        supportsBg: false,
-        supportsSize: false,
-        supportsStrength: false,
-        supportsSeed: false,
-        discount: 0,
-        icon: OTHER_ICON,
-        price: () => 0.14,
-      },
-      {
-        id: 'z-image-turbo',
-        name: 'Z-Image Turbo',
-        badge: '',
-        t2i: 'wavespeed-ai/z-image/turbo',
-        edit: 'wavespeed-ai/z-image/turbo',
-        maxImages: 1,
-        supportsAspect: false,
-        supportsRes: null,
-        supportsFmt: ['png', 'jpeg', 'webp'],
-        supportsBg: false,
-        supportsSize: true,
-        supportsStrength: true,
-        supportsSeed: true,
-        discount: 0,
-        icon: OTHER_ICON,
-        price: () => 0.005,
-      },
+    // Official 26 mainstream models ordered row-by-row to match the 3-column WaveSpeed popover
+    const FEATURED_SPECS = [
+      // Row 1
+      { id: 'seedream-5.5', name: 'Seedream 5.5', badge: '热门', icon: SEEDREAM_ICON, t2i: 'bytedance/seedream-v5.5', edit: 'bytedance/seedream-v5.5/edit', maxImages: 10, discount: 0.05, priceT2i: 0.02, priceEdit: 0.028 },
+      { id: 'nano-banana-pro', name: 'Nano Banana Pro', badge: '热门', icon: GOOGLE_ICON, t2i: 'google/nano-banana-pro/text-to-image', edit: 'google/nano-banana-pro/edit', maxImages: 14, priceT2i: 0.14, priceEdit: 0.14 },
+      { id: 'qwen-image-2.0', name: 'Qwen Image 2.0', badge: '', icon: QWEN_ICON, t2i: 'wavespeed-ai/qwen-image-2.0/text-to-image', edit: 'wavespeed-ai/qwen-image-2.0/edit', maxImages: 3, priceT2i: 0.03, priceEdit: 0.03 },
+      // Row 2
+      { id: 'seedream-5-pro', name: 'Seedream 5 Pro', badge: '热门', icon: SEEDREAM_ICON, t2i: 'bytedance/seedream-v5.0-pro', edit: 'bytedance/seedream-v5.0-pro/edit', maxImages: 10, priceT2i: 0.045, priceEdit: 0.045 },
+      { id: 'nano-banana-2-lite', name: 'Nano Banana 2 Lite', badge: '', icon: GOOGLE_ICON, t2i: 'google/nano-banana-2-lite/text-to-image', edit: 'google/nano-banana-2-lite/edit', maxImages: 14, priceT2i: 0.04, priceEdit: 0.04 },
+      { id: 'qwen-image', name: 'Qwen Image', badge: '', icon: QWEN_ICON, t2i: 'wavespeed-ai/qwen-image/text-to-image', edit: 'wavespeed-ai/qwen-image/edit-plus', maxImages: 3, priceT2i: 0.02, priceEdit: 0.02 },
+      // Row 3
+      { id: 'seedream-5-flash', name: 'Seedream 5 Flash', badge: '', icon: SEEDREAM_ICON, t2i: 'bytedance/seedream-v5.0-flash', edit: 'bytedance/seedream-v5.0-flash/edit', maxImages: 10, priceT2i: 0.027, priceEdit: 0.027 },
+      { id: 'seedream-5-lite', name: 'Seedream 5 Lite', badge: '', icon: SEEDREAM_ICON, t2i: 'bytedance/seedream-v5.0-lite', edit: 'bytedance/seedream-v5.0-lite/edit', maxImages: 10, priceT2i: 0.035, priceEdit: 0.035 },
+      { id: 'wan-2.7', name: 'WAN 2.7', badge: '', icon: WAN_ICON, t2i: 'alibaba/wan-2.7/text-to-image', edit: 'alibaba/wan-2.7/image-edit', maxImages: 4, priceT2i: 0.03, priceEdit: 0.03 },
+      // Row 4
+      { id: 'gpt-image-2.6', name: 'GPT Image 2.6', badge: '', icon: OPENAI_ICON, t2i: 'openai/gpt-image-2.6-sunburst/text-to-image', edit: 'openai/gpt-image-2.6-sunburst/edit', maxImages: 10, priceT2i: 0.05, priceEdit: 0.065 },
+      { id: 'seedream-4.5', name: 'Seedream 4.5', badge: '热门', icon: SEEDREAM_ICON, t2i: 'bytedance/seedream-v4.5', edit: 'bytedance/seedream-v4.5/edit', maxImages: 10, priceT2i: 0.04, priceEdit: 0.04 },
+      { id: 'wan-2.6', name: 'WAN 2.6', badge: '', icon: WAN_ICON, t2i: 'alibaba/wan-2.6/text-to-image', edit: 'alibaba/wan-2.6/image-edit', maxImages: 4, priceT2i: 0.03, priceEdit: 0.035 },
+      // Row 5
+      { id: 'gpt-image-2.5', name: 'GPT Image 2.5', badge: '热门', icon: OPENAI_ICON, t2i: 'openai/gpt-image-2.5-sunburst/text-to-image', edit: 'openai/gpt-image-2.5-sunburst/edit', maxImages: 10, priceT2i: 0.024, priceEdit: 0.039 },
+      { id: 'gpt-image-1.5', name: 'GPT Image 1.5', badge: '', icon: OPENAI_ICON, t2i: 'openai/gpt-image-1.5/text-to-image', edit: 'openai/gpt-image-1.5/edit', maxImages: 10, priceT2i: 0.05, priceEdit: 0.1 },
+      { id: 'wan-2.5', name: 'WAN 2.5', badge: '', icon: WAN_ICON, t2i: 'alibaba/wan-2.5/text-to-image', edit: 'alibaba/wan-2.5/image-edit', maxImages: 4, priceT2i: 0.03, priceEdit: 0.035 },
+      // Row 6
+      { id: 'gpt-image-2', name: 'GPT Image 2', badge: '热门', icon: OPENAI_ICON, t2i: 'openai/gpt-image-2/text-to-image', edit: 'openai/gpt-image-2/edit', maxImages: 10, priceT2i: 0.06, priceEdit: 0.07 },
+      { id: 'kling-image-4.0', name: 'Kling Image 4.0', badge: '新', icon: KLING_ICON, t2i: 'kwaivgi/kling-image-v4.0/text-to-image', edit: 'kwaivgi/kling-image-v4.0/edit', maxImages: 10, priceT2i: 0.063, priceEdit: 0.063 },
+      { id: 'flux-3-klein', name: 'FLUX 3 Klein', badge: '', icon: FLUX_ICON, t2i: 'wavespeed-ai/flux-3-klein-image-distilled/text-to-image', edit: 'wavespeed-ai/flux-3-klein-image-distilled/edit', maxImages: 4, priceT2i: 0.01, priceEdit: 0.016 },
+      // Row 7
+      { id: 'nano-banana-3', name: 'Nano Banana 3', badge: '新', icon: GOOGLE_ICON, t2i: 'google/nano-banana-3/text-to-image', edit: 'google/nano-banana-3/edit', maxImages: 14, priceT2i: 0.04, priceEdit: 0.04 },
+      { id: 'minimax-h3-image', name: 'MiniMax H3 Image', badge: '', icon: MINIMAX_ICON, t2i: 'wavespeed-ai/minimax-h3-image/text-to-image', edit: 'wavespeed-ai/minimax-h3-image/edit', maxImages: 10, priceT2i: 0.02, priceEdit: 0.03 },
+      { id: 'flux-2-klein', name: 'FLUX 2 Klein', badge: '', icon: FLUX_ICON, t2i: 'wavespeed-ai/flux-2-klein-9b/text-to-image', edit: 'wavespeed-ai/flux-2-klein-9b/edit', maxImages: 4, priceT2i: 0.01, priceEdit: 0.016 },
+      // Row 8
+      { id: 'nano-banana-2.1', name: 'Nano Banana 2.1', badge: '', icon: GOOGLE_ICON, t2i: 'google/nano-banana-2.1/text-to-image', edit: 'google/nano-banana-2.1/edit', maxImages: 14, priceT2i: 0.04, priceEdit: 0.04 },
+      { id: 'p-h3-image', name: 'P-H3-Image', badge: '', icon: PH3_ICON, t2i: 'wavespeed-ai/p-h3-image/text-to-image', edit: 'wavespeed-ai/p-h3-image/edit', maxImages: 10, priceT2i: 0.02, priceEdit: 0.03 },
+      { id: 'z-image-turbo', name: 'Z-Image Turbo', badge: '', icon: WAN_ICON, t2i: 'wavespeed-ai/z-image/turbo', edit: 'wavespeed-ai/z-image/turbo', maxImages: 1, priceT2i: 0.005, priceEdit: 0.005 },
+      // Row 9
+      { id: 'nano-banana-2', name: 'Nano Banana 2', badge: '', icon: GOOGLE_ICON, t2i: 'google/nano-banana-2/text-to-image', edit: 'google/nano-banana-2/edit', maxImages: 14, priceT2i: 0.07, priceEdit: 0.07 },
+      { id: 'qwen-image-3.0', name: 'Qwen Image 3.0', badge: '热门', icon: QWEN_ICON, t2i: 'alibaba/qwen-image-3.0/text-to-image', edit: 'alibaba/qwen-image-3.0/edit', maxImages: 4, priceT2i: 0.03, priceEdit: 0.03 },
     ];
+
+    function buildFeaturedModel(spec, rawMap = null) {
+      const rawT2i = rawMap?.get(spec.t2i);
+      const rawEdit = rawMap?.get(spec.edit);
+      const baseRaw = rawEdit || rawT2i;
+      const baseObj = baseRaw ? normalizeApiModel(baseRaw) : null;
+      const isSeedream55 = spec.id === 'seedream-5.5';
+      const isSeedream45 = spec.id === 'seedream-4.5';
+      return {
+        id: spec.id,
+        name: spec.name,
+        badge: spec.badge || '',
+        isFeatured: true,
+        category: 'gen',
+        rawType: 'auto',
+        t2i: spec.t2i,
+        edit: spec.edit,
+        maxImages: baseObj ? Math.max(spec.maxImages || 0, baseObj.maxImages || 0) : (spec.maxImages || 10),
+        imageField: baseObj?.imageField || (spec.id === 'z-image-turbo' ? 'image' : 'images'),
+        promptRequired: true,
+        hasPrompt: true,
+        supportsAspect: baseObj ? baseObj.supportsAspect : !isSeedream45 && spec.id !== 'z-image-turbo',
+        aspectEnum: baseObj?.aspectEnum || null,
+        supportsRes: baseObj ? baseObj.supportsRes : (isSeedream55 ? ['1k', '1.5k', '2k', '3k'] : (spec.id.includes('nano-banana') ? ['1k', '2k', '4k'] : null)),
+        supportsFmt: baseObj ? baseObj.supportsFmt : (isSeedream55 ? ['png', 'jpeg'] : (spec.id === 'z-image-turbo' ? ['png', 'jpeg', 'webp'] : ['png', 'jpeg'])),
+        supportsBg: baseObj ? baseObj.supportsBg : (isSeedream55 ? ['auto', 'transparent', 'opaque'] : null),
+        bgEnum: baseObj?.bgEnum || (isSeedream55 ? ['auto', 'transparent', 'opaque'] : null),
+        supportsSize: baseObj ? baseObj.supportsSize : (isSeedream45 || spec.id === 'z-image-turbo' || spec.id === 'qwen-image'),
+        supportsStrength: baseObj ? baseObj.supportsStrength : spec.id === 'z-image-turbo',
+        supportsSeed: baseObj ? baseObj.supportsSeed : (spec.id === 'z-image-turbo' || spec.id === 'qwen-image'),
+        extraProps: baseObj?.extraProps || [],
+        discount: spec.discount || 0,
+        icon: spec.icon,
+        price(res, hasRefs) {
+          if (isSeedream55) {
+            if (hasRefs) {
+              if (res === '2k') return 0.04;
+              if (res === '3k') return 0.085;
+              return rawEdit?.base_price ?? 0.028;
+            }
+            if (res === '2k') return 0.035;
+            if (res === '3k') return 0.079;
+            return rawT2i?.base_price ?? 0.02;
+          }
+          if (hasRefs && typeof rawEdit?.base_price === 'number') return rawEdit.base_price;
+          if (!hasRefs && typeof rawT2i?.base_price === 'number') return rawT2i.base_price;
+          return hasRefs ? (spec.priceEdit ?? spec.priceT2i ?? 0) : (spec.priceT2i ?? 0);
+        },
+      };
+    }
+
+    const MODELS = FEATURED_SPECS.map((s) => buildFeaturedModel(s, null));
 
     const ASPECT_OPTIONS = [
       { value: 'auto', label: '自动', sub: '由模型决定', w: 0, h: 0 },
@@ -1893,12 +2073,16 @@
     // State
     const IMAGE_GEN_TYPES = new Set(['text-to-image', 'image-to-image']);
     const IMAGE_TOOL_TYPES = new Set(['upscale-image', 'image-background-removal', 'image-object-removal', 'image-effects', 'image-tools', 'image-face-swap']);
+    let featuredModels = [...MODELS];
     let allModels = [...MODELS];
     let catalogLoaded = false;
     let catalogLoading = false;
+    let modelMenuTab = 'featured'; // 'featured' | 'all'
     let modelFilter = 'gen';
     let modelSearch = '';
     let extraParamValues = {};
+    let optimizerStyle = 'default';
+    let lastUnoptimizedPrompt = '';
 
     let apiKey = loadSavedKey();
     let currentModel = MODELS[0];
@@ -2250,26 +2434,84 @@
     }
 
     function applyCatalogItems(rawList) {
+      const rawMap = new Map(rawList.map((r) => [r.model_id, r]));
+      featuredModels = FEATURED_SPECS.map((s) => buildFeaturedModel(s, rawMap));
       const normalized = rawList.map(normalizeApiModel);
-      // Pin our smart auto-paired Seedream 5.5 first, and avoid duplicating raw seedream-v5.5 entries right beneath?
-      // Keep raw entries searchable/selectable too, just pinned smart entry #1!
-      const pinned = Object.assign({}, MODELS[0], { category: 'gen', sortOrder: 999999, rawType: 'auto' });
-      allModels = [pinned, ...normalized];
+      allModels = [...featuredModels, ...normalized];
       catalogLoaded = true;
-      renderModelMenu();
+      // Keep active model synchronized with live schema/price
+      const updatedCurrent =
+        featuredModels.find((m) => m.id === currentModel.id) ||
+        normalized.find((m) => m.id === currentModel.id);
+      if (updatedCurrent) {
+        currentModel = updatedCurrent;
+        selectModel(updatedCurrent);
+      } else {
+        renderModelMenu();
+      }
+      const tabAllBtn = document.getElementById('modelTabAll');
+      if (tabAllBtn) {
+        const genCount = normalized.filter((m) => m.category !== 'tools').length;
+        tabAllBtn.textContent = `全部模型 (${genCount})`;
+      }
+    }
+
+    function positionModelMenu() {
+      const trigger = document.getElementById('modelTrigger');
+      const menu = document.getElementById('modelMenu');
+      const rect = trigger.getBoundingClientRect();
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - 360));
+      menu.style.left = `${left}px`;
+      menu.style.top = `${rect.bottom + 6}px`;
+      menu.classList.toggle('all-mode', modelMenuTab === 'all');
+    }
+
+    function renderFeaturedGrid() {
+      const grid = document.getElementById('modelFeaturedGrid');
+      if (!grid) return;
+      grid.innerHTML = featuredModels.map((m) => {
+        const badgeHtml = m.badge === '热门'
+          ? `<span class="hot-badge">热门</span>`
+          : m.badge === '新'
+            ? `<span class="new-badge">新</span>`
+            : '';
+        const infoTip = `文生图: ${m.t2i}\n编辑: ${m.edit}\n参考价: ${formatUsd(m.price('1k', false))} / ${formatUsd(m.price('1k', true))}`;
+        const checkHtml = m.id === currentModel.id
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+          : '';
+        return `
+          <button class="featured-card ${m.id === currentModel.id ? 'active' : ''}" data-model="${escapeHtml(m.id)}" type="button" title="${escapeHtml(infoTip)}">
+            <span class="featured-card-left">
+              <span style="flex-shrink:0;display:inline-flex;">${m.icon}</span>
+              <span class="featured-card-name">${escapeHtml(m.name)}</span>
+            </span>
+            <span class="featured-card-right">
+              ${badgeHtml}
+              <span class="info-dot" title="${escapeHtml(infoTip)}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </span>
+              ${checkHtml}
+            </span>
+          </button>`;
+      }).join('');
+      grid.querySelectorAll('.featured-card').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const found = featuredModels.find((x) => x.id === btn.dataset.model);
+          if (found) selectModel(found);
+          document.getElementById('modelSelect').classList.remove('open');
+        });
+      });
     }
 
     function getFilteredModels() {
       const q = modelSearch.trim().toLowerCase();
       return allModels.filter((m) => {
-        if (m.id === 'seedream-5.5') {
-          if (modelFilter === 'tools') return false;
-          if (!q) return true;
-        }
-        const cat = m.category || (m.id === 'qwen-edit-plus' || m.id === 'nano-banana-pro-edit' ? 'i2i' : 'gen');
+        if (m.isFeatured) return false;
+        const cat = m.category || 'gen';
         if (modelFilter === 'gen' && cat === 'tools') return false;
-        if (modelFilter === 't2i' && cat !== 't2i' && cat !== 'gen') return false;
-        if (modelFilter === 'i2i' && cat !== 'i2i' && cat !== 'gen' && (m.maxImages || 0) === 0) return false;
+        if (modelFilter === 't2i' && cat !== 't2i') return false;
+        if (modelFilter === 'i2i' && cat !== 'i2i' && (m.maxImages || 0) === 0) return false;
         if (modelFilter === 'tools' && cat !== 'tools') return false;
         if (!q) return true;
         return (
@@ -2282,19 +2524,33 @@
     }
 
     function renderModelMenu() {
+      const tabFeatured = document.getElementById('modelTabFeatured');
+      const tabAll = document.getElementById('modelTabAll');
+      const allControls = document.getElementById('modelAllControls');
+      const featGrid = document.getElementById('modelFeaturedGrid');
       const listEl = document.getElementById('modelMenuList');
       const countEl = document.getElementById('modelMenuCount');
+
+      if (tabFeatured) tabFeatured.classList.toggle('active', modelMenuTab === 'featured');
+      if (tabAll) tabAll.classList.toggle('active', modelMenuTab === 'all');
+      if (allControls) allControls.style.display = modelMenuTab === 'all' ? '' : 'none';
+      if (featGrid) featGrid.style.display = modelMenuTab === 'featured' ? 'grid' : 'none';
+      if (listEl) listEl.style.display = modelMenuTab === 'all' ? 'block' : 'none';
+
+      renderFeaturedGrid();
+
+      if (modelMenuTab !== 'all') return;
+
       const matches = getFilteredModels();
       if (countEl) {
         countEl.textContent = `共 ${matches.length} 个`;
       }
       if (matches.length === 0) {
-        listEl.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:12.5px;color:#71717a;">未找到匹配模型</div>`;
+        listEl.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:12.5px;color:#71717a;">${catalogLoaded ? '未找到匹配模型' : '连接 API Key 后即可浏览全部 300+ 模型'}</div>`;
         return;
       }
       listEl.innerHTML = matches.map((m) => {
-        const subId = m.id === 'seedream-5.5' ? '文生图 / 编辑自动切换' : (m.t2i || m.id);
-        const typeLabel = m.id === 'seedream-5.5' ? '' : m.rawType === 'text-to-image' ? '文生图' : m.rawType === 'image-to-image' ? '图生图' : m.rawType ? '工具' : '';
+        const typeLabel = m.rawType === 'text-to-image' ? '文生图' : m.rawType === 'image-to-image' ? '图生图' : m.rawType ? '工具' : '';
         return `
         <button class="dropdown-item ${m.id === currentModel.id ? 'active' : ''}" data-model="${escapeHtml(m.id)}" type="button" style="align-items:flex-start;padding:7px 9px;">
           <span class="dropdown-item-left" style="align-items:flex-start;min-width:0;flex:1;">
@@ -2302,10 +2558,9 @@
             <span style="min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;">
               <span style="display:flex;align-items:center;gap:6px;min-width:0;">
                 <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${escapeHtml(m.name)}</span>
-                ${m.badge ? `<span class="hot-badge">${escapeHtml(m.badge)}</span>` : ''}
                 ${typeLabel ? `<span class="type-pill">${typeLabel}</span>` : ''}
               </span>
-              <span class="model-opt-sub">${escapeHtml(subId)}</span>
+              <span class="model-opt-sub">${escapeHtml(m.id)}</span>
             </span>
           </span>
           <span class="dropdown-item-meta" style="margin-top:2px;">${formatUsd(m.price('1k', false))}</span>
@@ -2314,7 +2569,7 @@
       listEl.querySelectorAll('.dropdown-item').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const found = allModels.find((x) => x.id === btn.dataset.model);
+          const found = allModels.find((x) => !x.isFeatured && x.id === btn.dataset.model);
           if (found) selectModel(found);
           document.getElementById('modelSelect').classList.remove('open');
         });
@@ -2497,6 +2752,52 @@
       document.getElementById('aspectSubLabel').textContent = cur.sub;
     }
 
+    function insertMentionAtCursor(tag) {
+      const ta = document.getElementById('promptInput');
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(end);
+      const needsSpaceBefore = before.length > 0 && !/\s$/.test(before) && !before.endsWith('@');
+      const insertText = (before.endsWith('@') ? tag.slice(1) : (needsSpaceBefore ? ' ' : '') + tag) + ' ';
+      ta.value = before + insertText + after;
+      const pos = before.length + insertText.length;
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+    }
+
+    function updateRefMentionUI() {
+      const bar = document.getElementById('refMentionBar');
+      const hint = document.getElementById('refHint');
+      const filled = [];
+      refSlots.forEach((s, i) => {
+        if (s.url && s.url.trim()) filled.push(i + 1);
+      });
+      if (bar) {
+        if (filled.length > 0 && (currentModel.maxImages || 0) > 0) {
+          bar.classList.add('show');
+          bar.innerHTML = `<span>输入 @ 引用：</span>` + filled.map((num) =>
+            `<button class="mention-chip" type="button" data-tag="@image ${num}">@image ${num}</button>`
+          ).join('');
+          bar.querySelectorAll('.mention-chip').forEach((btn) => {
+            btn.addEventListener('click', () => insertMentionAtCursor(btn.dataset.tag));
+          });
+        } else {
+          bar.classList.remove('show');
+          bar.innerHTML = '';
+        }
+      }
+      if (hint) {
+        if (filled.length > 0) {
+          hint.textContent = '编辑模式：由你的图像引导生成。';
+        } else if (currentModel.isFeatured || currentModel.id === 'seedream-5.5') {
+          hint.textContent = '添加图像即可编辑，留空则根据文本生成。';
+        } else {
+          hint.textContent = `此模型支持最多 ${currentModel.maxImages || 0} 张参考图。`;
+        }
+      }
+    }
+
     function renderRefSlots() {
       const list = document.getElementById('refList');
       const filledCount = getFilledRefs().length;
@@ -2524,19 +2825,24 @@
             <div class="ref-drop-zone" style="color:#4338ca;">
               <span style="display:inline-flex;align-items:center;gap:6px;"><span class="spinner sm"></span>正在上传到 WaveSpeed...</span>
             </div>
-          ` : slot.url ? `
-            <div class="ref-preview-wrap">
-              <img class="ref-preview-img" src="${escapeHtml(slot.url)}" alt="参考图 ${idx + 1}" onerror="this.style.opacity=0.25">
-              <div class="ref-preview-meta">
-                <div class="ref-preview-name">${escapeHtml(slot.name || `参考图 ${idx + 1}`)}</div>
-                <div class="ref-preview-sub">点击图片放大 · 拖放可替换</div>
-              </div>
-            </div>
           ` : `
             <div class="ref-drop-zone" data-idx="${idx}">
               <span>拖放文件或点击上传</span>
               ${slot.error ? `<span style="color:#dc2626;">${escapeHtml(slot.error)}</span>` : ''}
             </div>
+            ${slot.url ? `
+              <div class="ref-preview-wrap">
+                <img class="ref-preview-img" src="${escapeHtml(slot.url)}" alt="参考图 ${idx + 1}" onerror="this.style.opacity=0.25">
+                <div class="ref-preview-actions">
+                  <button class="icon-btn sm ref-replace-btn" data-idx="${idx}" type="button" title="更换图片">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <button class="icon-btn sm danger ref-clear-img-btn" data-idx="${idx}" type="button" title="移除图片">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              </div>
+            ` : ''}
           `}
         </div>
       `).join('');
@@ -2550,6 +2856,7 @@
           if (currentModel.supportsStrength) {
             document.getElementById('strengthField').style.display = getFilledRefs().length > 0 ? '' : 'none';
           }
+          updateRefMentionUI();
           updatePricing();
         });
         inp.addEventListener('blur', (e) => {
@@ -2558,11 +2865,19 @@
           renderRefSlots();
         });
       });
-      list.querySelectorAll('.ref-upload-btn, .ref-drop-zone').forEach((el) => {
+      list.querySelectorAll('.ref-upload-btn, .ref-drop-zone, .ref-replace-btn').forEach((el) => {
         el.addEventListener('click', () => {
           if (!apiKey) { openKeyModal(); return; }
           activeUploadIndex = Number(el.dataset.idx);
           document.getElementById('hiddenFileInput').click();
+        });
+      });
+      list.querySelectorAll('.ref-clear-img-btn').forEach((el) => {
+        el.addEventListener('click', () => {
+          const i = Number(el.dataset.idx);
+          refSlots[i] = { url: '', name: '', uploading: false, error: '' };
+          renderRefSlots();
+          updatePricing();
         });
       });
       list.querySelectorAll('.ref-pick-btn').forEach((el) => {
@@ -2594,6 +2909,7 @@
           if (file) handleUploadFile(i, file);
         });
       });
+      updateRefMentionUI();
       updatePricing();
     }
 
@@ -2913,7 +3229,7 @@
       grid.querySelectorAll('.use-example-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const ex = EXAMPLES[Number(btn.dataset.idx)];
-          selectModel(MODELS[0]);
+          selectModel(featuredModels[0]);
           document.getElementById('promptInput').value = ex.prompt;
           currentAspect = ex.aspect;
           renderAspectMenu();
@@ -3097,6 +3413,53 @@
       document.getElementById('lightboxModal').classList.add('show');
     }
 
+    async function runPromptOptimizer(useRefImage) {
+      if (!apiKey) { openKeyModal(); return; }
+      const ta = document.getElementById('promptInput');
+      const rawText = ta.value.trim();
+      const firstRef = getFilledRefs()[0] || '';
+      if (!rawText && !(useRefImage && firstRef)) {
+        showToast('请先输入简短提示词，或勾选参考图上下文', true);
+        return;
+      }
+      const btn = document.getElementById('runOptBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '正在优化…'; }
+      try {
+        const payload = { style: optimizerStyle, mode: 'image' };
+        if (rawText) payload.text = rawText;
+        if (useRefImage && firstRef) payload.image = firstRef;
+        const submit = await apiFetch('/wavespeed-ai/prompt-optimizer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = submit?.data || submit;
+        const id = data?.id || data?.task_id;
+        if (!id) throw new Error('接口未返回任务 ID');
+        let result = data;
+        const deadline = Date.now() + 60 * 1000;
+        while (result.status !== 'completed' && result.status !== 'failed' && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 1500));
+          const poll = await apiFetch(`/predictions/${id}/result`);
+          result = poll?.data || poll;
+        }
+        if (result.status !== 'completed') {
+          throw new Error(result.error || `优化失败 (${result.status})`);
+        }
+        const enhanced = Array.isArray(result.outputs) ? String(result.outputs[0] || '').trim() : String(result.outputs || '').trim();
+        if (!enhanced) throw new Error('未返回优化结果');
+        lastUnoptimizedPrompt = ta.value;
+        ta.value = enhanced;
+        document.getElementById('promptPopover').classList.remove('show');
+        fetchBalance().catch(() => {});
+        showToast('提示词已优化（可点星星撤销恢复原文）');
+      } catch (e) {
+        showToast('提示词优化失败：' + e.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '优化提示词 ($0.001)'; }
+      }
+    }
+
     function showPromptPopover(mode) {
       const pop = document.getElementById('promptPopover');
       if (pop.classList.contains('show') && pop.dataset.mode === mode) {
@@ -3105,11 +3468,63 @@
       }
       pop.dataset.mode = mode;
       if (mode === 'magic') {
+        const hasRef = getFilledRefs().length > 0;
+        const styles = [
+          ['default', '默认'], ['anime', '动漫'], ['photographic', '摄影'],
+          ['artistic', '艺术'], ['realistic', '写实'], ['technical', '技术'],
+        ];
         pop.innerHTML = `
-          <div class="mini-pop-title"><span>精选提示词（点击填入）</span></div>
-          ${EXAMPLES.map((ex) => `<button class="mini-pop-item" data-prompt="${escapeHtml(ex.prompt)}" type="button">${escapeHtml(ex.title)} — ${escapeHtml(ex.prompt)}</button>`).join('')}
+          <div style="padding:4px 6px;">
+            <div class="mini-pop-title" style="padding:0 0 6px;">
+              <span>提示词增强器（prompt-optimizer）</span>
+              ${lastUnoptimizedPrompt ? `<button id="undoOptBtn" type="button" style="border:none;background:transparent;color:#4f46e5;font-size:11.5px;font-weight:500;">撤销上次</button>` : ''}
+            </div>
+            <div class="opt-style-grid">
+              ${styles.map(([v, l]) => `<button class="opt-style-chip ${v === optimizerStyle ? 'active' : ''}" data-style="${v}" type="button">${l}</button>`).join('')}
+            </div>
+            ${hasRef ? `<label class="check-row" style="margin:0 0 8px;font-size:12px;"><input id="optUseImgChk" type="checkbox" checked><span>带上 @image 1 作为参考图</span></label>` : ''}
+            <button id="runOptBtn" class="btn-dark" type="button" style="width:100%;height:34px;font-size:12.5px;">优化提示词 ($0.001)</button>
+          </div>
         `;
+        pop.querySelectorAll('.opt-style-chip').forEach((chip) => {
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            optimizerStyle = chip.dataset.style;
+            pop.querySelectorAll('.opt-style-chip').forEach((c) => c.classList.toggle('active', c === chip));
+          });
+        });
+        const undoBtn = document.getElementById('undoOptBtn');
+        if (undoBtn) {
+          undoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('promptInput').value = lastUnoptimizedPrompt;
+            lastUnoptimizedPrompt = '';
+            pop.classList.remove('show');
+            showToast('已恢复原提示词');
+          });
+        }
+        document.getElementById('runOptBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const useImg = Boolean(document.getElementById('optUseImgChk')?.checked);
+          runPromptOptimizer(useImg);
+        });
+        pop.onclick = (e) => e.stopPropagation();
+      } else if (mode === 'mention') {
+        const filled = [];
+        refSlots.forEach((s, i) => { if (s.url && s.url.trim()) filled.push(i + 1); });
+        if (filled.length === 0) { pop.classList.remove('show'); return; }
+        pop.innerHTML = `
+          <div class="mini-pop-title"><span>引用参考图像</span></div>
+          ${filled.map((n) => `<button class="mini-pop-item mention-pick" data-tag="@image ${n}" type="button" style="font-family:var(--mono);">@image ${n}</button>`).join('')}
+        `;
+        pop.querySelectorAll('.mention-pick').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            insertMentionAtCursor(btn.dataset.tag);
+            pop.classList.remove('show');
+          });
+        });
       } else {
+        pop.onclick = null;
         const recents = loadJson(STORAGE_KEY_PROMPTS, []);
         pop.innerHTML = `
           <div class="mini-pop-title">
@@ -3124,13 +3539,13 @@
           saveJson(STORAGE_KEY_PROMPTS, []);
           pop.classList.remove('show');
         });
-      }
-      pop.querySelectorAll('.mini-pop-item').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.getElementById('promptInput').value = btn.dataset.prompt;
-          pop.classList.remove('show');
+        pop.querySelectorAll('.mini-pop-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('promptInput').value = btn.dataset.prompt;
+            pop.classList.remove('show');
+          });
         });
-      });
+      }
       pop.classList.add('show');
     }
 
@@ -3157,8 +3572,11 @@
       apiKey = '';
       try { localStorage.removeItem(STORAGE_KEY_API); } catch {}
       // Reset all models catalog on clear
+      featuredModels = [...MODELS];
       allModels = [...MODELS];
       catalogLoaded = false;
+      const tabAllBtn = document.getElementById('modelTabAll');
+      if (tabAllBtn) tabAllBtn.textContent = '全部模型';
       try { sessionStorage.removeItem('ws_studio_models_cache_v1'); } catch {}
       renderModelMenu();
       predictions = [];
@@ -3304,6 +3722,18 @@
 
     // Dropdown toggles
     document.getElementById('modelMenu').addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('modelTabFeatured').addEventListener('click', () => {
+      modelMenuTab = 'featured';
+      renderModelMenu();
+      positionModelMenu();
+    });
+    document.getElementById('modelTabAll').addEventListener('click', () => {
+      modelMenuTab = 'all';
+      if (apiKey && !catalogLoaded) fetchModelsCatalog(false);
+      renderModelMenu();
+      positionModelMenu();
+      setTimeout(() => document.getElementById('modelSearchInput').focus(), 20);
+    });
     document.getElementById('modelSearchInput').addEventListener('input', (e) => {
       modelSearch = e.target.value;
       renderModelMenu();
@@ -3326,12 +3756,22 @@
       const willOpen = !wrap.classList.contains('open');
       closeAllSelects(wrap);
       if (willOpen) {
-        positionMenu(wrap, document.getElementById('modelMenu'));
+        renderModelMenu();
+        positionModelMenu();
         wrap.classList.add('open');
         if (apiKey && !catalogLoaded) fetchModelsCatalog(false);
-        setTimeout(() => document.getElementById('modelSearchInput').focus(), 20);
       } else {
         wrap.classList.remove('open');
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (document.getElementById('modelSelect').classList.contains('open')) positionModelMenu();
+    });
+    document.getElementById('promptInput').addEventListener('input', (e) => {
+      const ta = e.target;
+      const pos = ta.selectionStart ?? ta.value.length;
+      if (ta.value[pos - 1] === '@' && getFilledRefs().length > 0) {
+        showPromptPopover('mention');
       }
     });
     document.getElementById('aspectTrigger').addEventListener('click', (e) => {
