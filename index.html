@@ -85,7 +85,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px 10px;
+      padding: 12px 18px 8px;
       flex-shrink: 0;
     }
 
@@ -141,15 +141,15 @@
       border-radius: 999px;
     }
 
-    .field { margin-bottom: 16px; }
-    .field-last { margin-bottom: 6px; }
+    .field { margin-bottom: 11px; }
+    .field-last { margin-bottom: 4px; }
 
     .label-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 7px;
-      min-height: 20px;
+      margin-bottom: 5px;
+      min-height: 18px;
     }
     .label-left {
       display: inline-flex;
@@ -172,7 +172,7 @@
       font-size: 13px;
       font-weight: 500;
       color: var(--text-secondary);
-      margin: 18px 0 10px;
+      margin: 12px 0 7px;
     }
     .counter {
       font-size: 12.5px;
@@ -267,14 +267,14 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow-lg);
       padding: 5px;
-      z-index: 40;
-      max-height: 290px;
+      z-index: 60;
+      max-height: 280px;
       overflow-y: auto;
       display: none;
     }
     .dropdown-menu.up {
       top: auto;
-      bottom: calc(100% + 8px);
+      bottom: calc(100% + 6px);
     }
     .select-wrap.open .dropdown-menu,
     .dropdown-menu.show { display: block; }
@@ -370,8 +370,8 @@
     .prompt-wrap { position: relative; }
     .prompt-input {
       width: 100%;
-      min-height: 112px;
-      padding: 12px 13px;
+      min-height: 88px;
+      padding: 10px 12px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -563,7 +563,7 @@
     /* Sticky Bottom Action Area */
     .sidebar-footer {
       flex-shrink: 0;
-      padding: 16px 18px 13px;
+      padding: 14px 18px 11px;
       background: var(--bg-panel);
       border-top: 1px solid var(--border-light);
       position: relative;
@@ -2366,6 +2366,7 @@
           if (m.fmt && currentModel.supportsFmt?.includes(m.fmt)) document.getElementById('fmtSelect').value = m.fmt;
           if (m.bg && currentModel.supportsBg) document.getElementById('bgSelect').value = m.bg;
           updatePricing();
+          syncAllEnhancedSelects();
           showToast('已填入历史提示词与参数');
         });
       });
@@ -2417,6 +2418,7 @@
           document.getElementById('fmtSelect').value = ex.fmt;
           document.getElementById('bgSelect').value = ex.bg;
           updatePricing();
+          syncAllEnhancedSelects();
           switchTab('mine');
           showToast('已填入示例参数');
         });
@@ -2691,23 +2693,119 @@
       }
     });
 
+    // Close all custom select dropdowns except optional one
+    function closeAllSelects(exceptWrap = null) {
+      document.querySelectorAll('.select-wrap.open').forEach((w) => {
+        if (w !== exceptWrap) w.classList.remove('open');
+      });
+      document.getElementById('ctaMenu').classList.remove('show');
+      document.getElementById('promptPopover').classList.remove('show');
+    }
+
+    function positionMenu(wrap, menu) {
+      const trigger = wrap.querySelector('.select-trigger') || wrap;
+      const scrollArea = wrap.closest('.sidebar-scroll');
+      const tRect = trigger.getBoundingClientRect();
+      const limitBottom = scrollArea ? scrollArea.getBoundingClientRect().bottom : window.innerHeight;
+      const spaceBelow = limitBottom - tRect.bottom;
+      const spaceAbove = tRect.top - (scrollArea ? scrollArea.getBoundingClientRect().top : 0);
+      menu.classList.toggle('up', spaceBelow < 240 && spaceAbove > spaceBelow);
+    }
+
+    // Replace native <select> elements with uniform custom dropdowns (avoids native double-arrow glitches)
+    const enhancedSelectSyncs = [];
+    function enhanceSelect(selectEl) {
+      const wrap = document.createElement('div');
+      wrap.className = 'select-wrap';
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'select-trigger';
+      trigger.style.height = '40px';
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'select-trigger-left';
+      labelSpan.style.fontWeight = '500';
+      const chevron = document.createElement('span');
+      chevron.innerHTML = `<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+      trigger.append(labelSpan, chevron.firstChild);
+
+      const menu = document.createElement('div');
+      menu.className = 'dropdown-menu';
+      wrap.append(trigger, menu);
+      selectEl.style.display = 'none';
+      selectEl.parentNode.insertBefore(wrap, selectEl.nextSibling);
+
+      function sync() {
+        const opts = Array.from(selectEl.options);
+        const cur = opts.find((o) => o.value === selectEl.value) || opts[0];
+        labelSpan.textContent = cur ? cur.textContent : '';
+        menu.innerHTML = opts.map((o) => `
+          <button class="dropdown-item ${o.value === selectEl.value ? 'active' : ''}" data-val="${escapeHtml(o.value)}" type="button">
+            <span>${escapeHtml(o.textContent)}</span>
+          </button>
+        `).join('');
+        menu.querySelectorAll('.dropdown-item').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectEl.value = btn.dataset.val;
+            sync();
+            wrap.classList.remove('open');
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        });
+      }
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !wrap.classList.contains('open');
+        closeAllSelects(wrap);
+        if (willOpen) {
+          sync();
+          positionMenu(wrap, menu);
+          wrap.classList.add('open');
+        } else {
+          wrap.classList.remove('open');
+        }
+      });
+
+      const obs = new MutationObserver(sync);
+      obs.observe(selectEl, { childList: true, subtree: true });
+      sync();
+      enhancedSelectSyncs.push(sync);
+      return sync;
+    }
+
+    function syncAllEnhancedSelects() {
+      enhancedSelectSyncs.forEach((fn) => fn());
+    }
+
     // Dropdown toggles
     document.getElementById('modelTrigger').addEventListener('click', (e) => {
       e.stopPropagation();
-      document.getElementById('aspectSelect').classList.remove('open');
-      document.getElementById('ctaMenu').classList.remove('show');
-      document.getElementById('modelSelect').classList.toggle('open');
+      const wrap = document.getElementById('modelSelect');
+      const willOpen = !wrap.classList.contains('open');
+      closeAllSelects(wrap);
+      if (willOpen) {
+        positionMenu(wrap, document.getElementById('modelMenu'));
+        wrap.classList.add('open');
+      } else {
+        wrap.classList.remove('open');
+      }
     });
     document.getElementById('aspectTrigger').addEventListener('click', (e) => {
       e.stopPropagation();
-      document.getElementById('modelSelect').classList.remove('open');
-      document.getElementById('ctaMenu').classList.remove('show');
-      document.getElementById('aspectSelect').classList.toggle('open');
+      const wrap = document.getElementById('aspectSelect');
+      const willOpen = !wrap.classList.contains('open');
+      closeAllSelects(wrap);
+      if (willOpen) {
+        positionMenu(wrap, document.getElementById('aspectMenu'));
+        wrap.classList.add('open');
+      } else {
+        wrap.classList.remove('open');
+      }
     });
     document.getElementById('ctaMoreBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      document.getElementById('modelSelect').classList.remove('open');
-      document.getElementById('aspectSelect').classList.remove('open');
+      closeAllSelects();
       document.getElementById('ctaMenu').classList.toggle('show');
     });
     document.querySelectorAll('.batch-opt').forEach((btn) => {
@@ -2755,6 +2853,7 @@
     document.getElementById('bgSelect').addEventListener('change', () => {
       if (document.getElementById('bgSelect').value === 'transparent' && currentModel.supportsFmt?.includes('png')) {
         document.getElementById('fmtSelect').value = 'png';
+        syncAllEnhancedSelects();
       }
     });
     document.getElementById('sizePreset').addEventListener('change', () => {
@@ -2774,6 +2873,7 @@
       if (currentModel.supportsBg) document.getElementById('bgSelect').value = 'auto';
       renderAspectMenu();
       renderRefSlots();
+      syncAllEnhancedSelects();
       updatePricing();
       showToast('已重置表单');
     });
@@ -2814,12 +2914,7 @@
         if (e.target === bd) bd.classList.remove('show');
       });
     });
-    document.addEventListener('click', () => {
-      document.getElementById('modelSelect').classList.remove('open');
-      document.getElementById('aspectSelect').classList.remove('open');
-      document.getElementById('ctaMenu').classList.remove('show');
-      document.getElementById('promptPopover').classList.remove('show');
-    });
+    document.addEventListener('click', () => closeAllSelects());
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop.show').forEach((m) => m.classList.remove('show'));
@@ -2838,7 +2933,12 @@
     }, 1000);
 
     // Init
+    ['resSelect', 'fmtSelect', 'bgSelect', 'sizePreset'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) enhanceSelect(el);
+    });
     selectModel(MODELS[0]);
+    syncAllEnhancedSelects();
     renderAspectMenu();
     renderExamples();
     updateApiPill();
