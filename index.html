@@ -1011,6 +1011,41 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+    .progress-wrap {
+      width: min(320px, 84%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.1);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 8%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #a3e635, #d8ff26);
+      transition: width 0.8s ease;
+    }
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #71717a;
+    }
+    .progress-steps span.active {
+      color: #18181b;
+      font-weight: 600;
+    }
+    .progress-hint {
+      font-size: 11px;
+      color: #71717a;
+    }
     .spinner {
       width: 22px;
       height: 22px;
@@ -1664,6 +1699,7 @@
       <div class="lightbox-bar">
         <button id="lbCheckerBtn" type="button">透明棋盘格</button>
         <button id="lbUseRefBtn" type="button">作为参考图</button>
+        <button id="lbCopyImgBtn" type="button">复制图片</button>
         <button id="lbDownloadBtn" type="button">下载原图</button>
         <button id="lbCloseBtn" type="button">关闭</button>
       </div>
@@ -2599,6 +2635,75 @@
     }
 
     // Feed Rendering
+    async function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {}
+      }
+      // Fallback for file:// or restricted origins
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function copyImageSafe(url) {
+      if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+        showToast('当前环境限制一键复制图片，请右键图片 →「复制图片」或点击「下载」', true);
+        return;
+      }
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let blob = await res.blob();
+        if (blob.type !== 'image/png') {
+          const bmp = await createImageBitmap(blob);
+          const canvas = document.createElement('canvas');
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+          canvas.getContext('2d').drawImage(bmp, 0, 0);
+          blob = await new Promise((resolve, reject) =>
+            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG 转换失败'))), 'image/png')
+          );
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('图片已复制到剪贴板，可直接粘贴');
+      } catch {
+        showToast('浏览器阻止了直接复制图片（常见于本地 file:// 打开），请右键图片 →「复制图片」或点击「下载」', true);
+      }
+    }
+
+    function estimateSecondsForModel(modelId) {
+      const samples = predictions
+        .filter((p) => p.model === modelId && p.status === 'completed' && typeof p.timings?.inference === 'number' && p.timings.inference > 0)
+        .map((p) => p.timings.inference / 1000)
+        .sort((a, b) => a - b);
+      if (samples.length === 0) return 24;
+      const mid = Math.floor(samples.length / 2);
+      return Math.max(5, Math.round(samples[mid]));
+    }
+
+    function calcEstProgress(elapsedSec, estSec, status) {
+      if (status === 'created' || status === 'queued') return Math.min(18, Math.max(6, Math.round(elapsedSec * 2 + 6)));
+      // Smooth asymptotic curve up to 94% (API only exposes lifecycle state, not exact percent)
+      const ratio = elapsedSec / Math.max(5, estSec);
+      const pct = 18 + (1 - Math.exp(-ratio * 2.1)) * 76;
+      return Math.min(94, Math.max(18, Math.round(pct)));
+    }
+
     function renderFeed() {
       const container = document.getElementById('feedList');
       container.className = 'feed-list' + (gridCols === 2 ? ' grid-2' : '');
@@ -2642,12 +2747,28 @@
         const outputs = Array.isArray(item.outputs) ? item.outputs : [];
 
         if (item.status === 'created' || item.status === 'processing' || item.status === 'queued') {
-          const elapsed = Math.max(0, Math.round((Date.now() - new Date(item.created_at || Date.now()).getTime()) / 1000));
+          const createdIso = item.created_at || new Date().toISOString();
+          const elapsed = Math.max(0, Math.round((Date.now() - new Date(createdIso).getTime()) / 1000));
+          const estSec = estimateSecondsForModel(modelStr);
+          const pct = calcEstProgress(elapsed, estSec, item.status);
+          const isQueued = item.status === 'created' || item.status === 'queued';
           return `
             <article class="gen-card">
               <div class="shimmer-box">
                 <div class="spinner"></div>
-                <div style="font-size:13.5px;font-weight:500;color:#27272a;">正在生成中…（<span class="elapsed-sec" data-start="${escapeHtml(item.created_at || new Date().toISOString())}">${elapsed}</span>s）</div>
+                <div style="font-size:13.5px;font-weight:500;color:#27272a;">${isQueued ? '排队中…' : '正在生成中…'}（<span class="elapsed-sec" data-start="${escapeHtml(createdIso)}" data-est="${estSec}" data-status="${escapeHtml(item.status)}">${elapsed}</span>s / 预估 ~${estSec}s）</div>
+                <div class="progress-wrap">
+                  <div class="progress-track">
+                    <div class="progress-fill" data-start="${escapeHtml(createdIso)}" data-est="${estSec}" data-status="${escapeHtml(item.status)}" style="width:${pct}%;"></div>
+                  </div>
+                  <div class="progress-steps">
+                    <span class="active">已提交</span>
+                    <span class="${isQueued ? 'active' : ''}">排队</span>
+                    <span class="${!isQueued ? 'active' : ''}">生成中</span>
+                    <span>完成</span>
+                  </div>
+                </div>
+                <div class="progress-hint">预估进度 · 接口仅返回阶段状态，不含精确百分比</div>
                 ${meta.prompt ? `<div style="font-size:12px;color:#71717a;max-width:440px;">${escapeHtml(meta.prompt.slice(0, 90))}${meta.prompt.length > 90 ? '…' : ''}</div>` : ''}
               </div>
               <div class="gen-footer">
@@ -2697,6 +2818,7 @@
               ${primaryUrl ? `
                 <div class="card-actions">
                   <button class="action-chip ref-use-btn" data-url="${escapeHtml(primaryUrl)}" type="button">作为参考图</button>
+                  <button class="action-chip copy-img-btn" data-url="${escapeHtml(primaryUrl)}" type="button">复制图片</button>
                   <button class="action-chip copy-btn" data-url="${escapeHtml(primaryUrl)}" type="button">复制链接</button>
                   <button class="action-chip dl-btn" data-url="${escapeHtml(primaryUrl)}" type="button">下载</button>
                 </div>
@@ -2722,14 +2844,13 @@
       container.querySelectorAll('.ref-use-btn').forEach((btn) => {
         btn.addEventListener('click', () => addUrlAsReference(btn.dataset.url));
       });
+      container.querySelectorAll('.copy-img-btn').forEach((btn) => {
+        btn.addEventListener('click', () => copyImageSafe(btn.dataset.url));
+      });
       container.querySelectorAll('.copy-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(btn.dataset.url);
-            showToast('图片链接已复制');
-          } catch {
-            showToast('复制失败，请右键复制链接', true);
-          }
+          const ok = await copyTextSafe(btn.dataset.url);
+          showToast(ok ? '图片链接已复制' : '复制失败，请手动复制链接', !ok);
         });
       });
       container.querySelectorAll('.dl-btn').forEach((btn) => {
@@ -3327,6 +3448,7 @@
       addUrlAsReference(lightboxUrl);
       document.getElementById('lightboxModal').classList.remove('show');
     });
+    document.getElementById('lbCopyImgBtn').addEventListener('click', () => copyImageSafe(lightboxUrl));
     document.getElementById('lbDownloadBtn').addEventListener('click', () => downloadImage(lightboxUrl));
     document.getElementById('lbCloseBtn').addEventListener('click', () => document.getElementById('lightboxModal').classList.remove('show'));
 
@@ -3343,13 +3465,21 @@
       }
     });
 
-    // Live timer update in-place for active processing cards (avoids image flicker)
+    // Live timer + estimated progress update in-place for active processing cards (avoids image flicker)
     setInterval(() => {
       if (activeTasks.size === 0 || activeTab !== 'mine') return;
       document.querySelectorAll('.elapsed-sec').forEach((el) => {
         const startMs = new Date(el.dataset.start || '').getTime();
         if (!Number.isNaN(startMs)) {
           el.textContent = String(Math.max(0, Math.round((Date.now() - startMs) / 1000)));
+        }
+      });
+      document.querySelectorAll('.progress-fill').forEach((el) => {
+        const startMs = new Date(el.dataset.start || '').getTime();
+        if (!Number.isNaN(startMs)) {
+          const elapsed = Math.max(0, (Date.now() - startMs) / 1000);
+          const est = Number(el.dataset.est) || 24;
+          el.style.width = calcEstProgress(elapsed, est, el.dataset.status || 'processing') + '%';
         }
       });
     }, 1000);
