@@ -12,7 +12,9 @@ import fs from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MODEL = 'bytedance/seedream-v5.5/edit';
 const DEFAULT_KEY_FILE = path.join(os.homedir(), '.config', 'wavespeed');
 const API_BASE = 'https://api.wavespeed.ai/api/v3';
@@ -239,7 +241,7 @@ async function main() {
   }
 
   if (!apiKey) {
-    console.error(`WaveSpeed API key not found. Please write WAVESPEED_API_KEY=<your_key> into ${opts.keyFile} (chmod 600).`);
+    console.error(`WaveSpeed API key not found. Run "node ${path.join(__dirname, 'key-setup.mjs')}" (or open key-setup.html) to save it into ${opts.keyFile}.`);
     process.exit(1);
   }
 

@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>配置 WaveSpeed API Key</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: #d2d2d7;
+      --input-bg: #fbfbfd;
+      --accent: #111827;
+      --accent-hover: #2b3446;
+      --accent-text: #ffffff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+      --err-border: #fecaca;
+      --code-bg: #f3f4f6;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111113;
+        --card: #1c1c1f;
+        --text: #f5f5f7;
+        --muted: #a1a1a6;
+        --border: #3a3a3f;
+        --input-bg: #141417;
+        --accent: #f5f5f7;
+        --accent-hover: #e2e2e7;
+        --accent-text: #111113;
+        --ok-bg: #062e22;
+        --ok-text: #6ee7b7;
+        --ok-border: #065f46;
+        --warn-bg: #2e1f05;
+        --warn-text: #fcd34d;
+        --warn-border: #78350f;
+        --err-bg: #321010;
+        --err-text: #fca5a5;
+        --err-border: #7f1d1d;
+        --code-bg: #27272b;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 26px 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+
+    .badge.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 64px 11px 12px;
+      font-size: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--text);
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      color: var(--text);
+      background: var(--code-bg);
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 16px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--accent-text);
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      opacity: 0.85;
+    }
+
+    .msg {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .msg.show {
+      display: block;
+    }
+
+    .msg.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .msg.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .offline-box {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .offline-box.show {
+      display: block;
+    }
+
+    .offline-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .cmd-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      white-space: pre-wrap;
+      margin-bottom: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row .secondary-btn {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .footer a:hover {
+      color: var(--text);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>配置 WaveSpeed API Key</h1>
+    <p class="subtitle">粘贴你的 Key，保存后即可使用 <code>wavespeed-image-edit</code>。</p>
+
+    <div id="statusBadge" class="badge warn" style="display:none;"></div>
+
+    <form id="keyForm" autocomplete="off">
+      <label for="apiKey">API Key</label>
+      <div class="input-wrap">
+        <input
+          id="apiKey"
+          type="password"
+          placeholder="wsk_live_..."
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          required
+        >
+        <button id="toggleBtn" class="toggle-btn" type="button">显示</button>
+      </div>
+      <button id="saveBtn" class="primary-btn" type="submit">保存到本机</button>
+    </form>
+
+    <div id="feedback" class="msg" role="status" aria-live="polite"></div>
+
+    <section id="offlineBox" class="offline-box">
+      <p class="offline-note">
+        当前是直接打开的本地 HTML（浏览器出于安全限制无法直接改写系统文件）。粘贴 Key 后，点击下方按钮一键复制命令到终端运行，或下载配置文件放入 <code>~/.config/wavespeed</code>：
+      </p>
+      <div id="cmdPreview" class="cmd-box">请先在上方输入 API Key</div>
+      <div class="btn-row">
+        <button id="copyCmdBtn" class="secondary-btn" type="button">复制 macOS/Linux 命令</button>
+        <button id="downloadBtn" class="secondary-btn" type="button">下载配置文件</button>
+      </div>
+      <p class="offline-note" style="margin-top:10px; margin-bottom:0;">
+        提示：在终端运行 <code>node scripts/key-setup.mjs</code> 打开本页，即可直接点「保存到本机」自动写入。
+      </p>
+    </section>
+
+    <div class="footer">
+      <span>仅在本机保存，不上传第三方</span>
+      <a href="https://wavespeed.ai/docs/get-started-api" target="_blank" rel="noopener noreferrer">获取 API Key ↗</a>
+    </div>
+  </main>
+
+  <script>
+    const TOKEN = window.__WAVESPEED_SETUP_TOKEN__ || '';
+    const isServerMode = Boolean(TOKEN) && location.protocol === 'http:';
+
+    const statusBadge = document.getElementById('statusBadge');
+    const keyForm = document.getElementById('keyForm');
+    const apiKeyInput = document.getElementById('apiKey');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const feedback = document.getElementById('feedback');
+    const offlineBox = document.getElementById('offlineBox');
+    const cmdPreview = document.getElementById('cmdPreview');
+    const copyCmdBtn = document.getElementById('copyCmdBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    let targetPath = '~/.config/wavespeed';
+
+    function showFeedback(text, kind) {
+      feedback.textContent = text;
+      feedback.className = 'msg show ' + kind;
+    }
+
+    function shellSingleQuote(str) {
+      return "'" + str.replace(/'/g, "'\\''") + "'";
+    }
+
+    function buildCommand(key) {
+      if (!key) return '请先在上方输入 API Key';
+      return "mkdir -p ~/.config && printf 'WAVESPEED_API_KEY=%s\\n' " + shellSingleQuote(key) + ' > ~/.config/wavespeed && chmod 600 ~/.config/wavespeed';
+    }
+
+    function updateOfflinePreview() {
+      const key = apiKeyInput.value.trim();
+      cmdPreview.textContent = buildCommand(key);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      const hidden = apiKeyInput.type === 'password';
+      apiKeyInput.type = hidden ? 'text' : 'password';
+      toggleBtn.textContent = hidden ? '隐藏' : '显示';
+    });
+
+    if (isServerMode) {
+      fetch('/api/status', {
+        headers: { 'X-Setup-Token': TOKEN }
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data) return;
+          if (data.keyFile) targetPath = data.keyFile;
+          statusBadge.style.display = 'inline-flex';
+          if (data.configured) {
+            statusBadge.className = 'badge ok';
+            statusBadge.textContent = '已配置（如需更换，重新粘贴保存即可）';
+          } else {
+            statusBadge.className = 'badge warn';
+            statusBadge.textContent = '尚未配置 Key';
+          }
+        })
+        .catch(() => {});
+
+      keyForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const key = apiKeyInput.value.trim();
+        if (!key) {
+          showFeedback('请输入 API Key。', 'err');
+          return;
+        }
+        if (/\s/.test(key)) {
+          showFeedback('Key 中不应包含空格或换行，请检查是否粘贴正确。', 'err');
+          return;
+        }
+        if (key.length < 8) {
+          showFeedback('Key 长度似乎太短，请确认复制完整。', 'err');
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = '正在保存…';
+        try {
+          const res = await fetch('/api/save', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Setup-Token': TOKEN
+            },
+            body: JSON.stringify({ key })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showFeedback(data.error || '保存失败，请重试。', 'err');
+            saveBtn.disabled = false;
+            saveBtn.textContent = '保存到本机';
+            return;
+          }
+          apiKeyInput.value = '';
+          statusBadge.style.display = 'inline-flex';
+          statusBadge.className = 'badge ok';
+          statusBadge.textContent = '已配置';
+          saveBtn.textContent = '已保存 ✓';
+          showFeedback('保存成功！已写入 ' + (data.keyFile || targetPath) + '（权限 600）。现在可以直接关闭此页面。', 'ok');
+        } catch (err) {
+          showFeedback('本地配置服务已关闭，请重新运行 node scripts/key-setup.mjs。', 'err');
+          saveBtn.disabled = false;
+          saveBtn.textContent = '保存到本机';
+        }
+      });
+    } else {
+      // Static file:// fallback mode
+      saveBtn.style.display = 'none';
+      offlineBox.classList.add('show');
+      apiKeyInput.addEventListener('input', updateOfflinePreview);
+
+      copyCmdBtn.addEventListener('click', async () => {
+        const key = apiKeyInput.value.trim();
+        if (!key || /\s/.test(key)) {
+          showFeedback('请先输入有效的 API Key（不要包含空格或换行）。', 'err');
+          return;
+        }
+        const cmd = buildCommand(key);
+        try {
+          await navigator.clipboard.writeText(cmd);
+          showFeedback('已复制命令！打开「终端」粘贴并按回车即可完成配置。', 'ok');
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(cmdPreview);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          showFeedback('请手动按 Cmd+C / Ctrl+C 复制上方命令，到终端粘贴回车。', 'ok');
+        }
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        if (!key || /\s/.test(key)) {
+          showFeedback('请先输入有效的 API Key（不要包含空格或换行）。', 'err');
+          return;
+        }
+        const blob = new Blob(['WAVESPEED_API_KEY=' + key + '\n'], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'wavespeed';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showFeedback('已下载 wavespeed 文件，请移动到 ~/.config/wavespeed。', 'ok');
+      });
+    }
+  </script>
+</body>
+</html>

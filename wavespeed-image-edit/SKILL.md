@@ -22,7 +22,13 @@ node ~/.gemini/config/skills/wavespeed-image-edit/scripts/wavespeed-edit.mjs --c
 ```
 
 - 返回 `KEY_SET:yes`：直接进入第二步调用。
-- 返回 `KEY_SET:no`：停止执行并提示用户将 WaveSpeed API Key 写入 `~/.config/wavespeed`：
+- 返回 `KEY_SET:no`：不要让用户折腾命令行，直接启动本技能自带的极简配置网页，自动打开浏览器让用户粘贴并保存 Key（保存后服务自动写入 `~/.config/wavespeed` 并设为 `600` 权限后退出）：
+
+```bash
+node ~/.gemini/config/skills/wavespeed-image-edit/scripts/key-setup.mjs
+```
+
+也可直接双击技能目录下的 [key-setup.html](./key-setup.html)（无服务模式下可一键复制终端命令或下载 `wavespeed` 配置文件），或手动写入：
 
 ```bash
 cat > ~/.config/wavespeed << 'EOF'
