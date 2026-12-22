@@ -310,6 +310,103 @@
       font-family: var(--mono);
       flex-shrink: 0;
     }
+    .model-menu {
+      max-height: 390px;
+      padding: 0;
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .select-wrap.open .model-menu {
+      display: flex;
+    }
+    .model-menu-head {
+      padding: 8px 8px 6px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+    .model-search-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .model-search {
+      flex: 1;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .model-search:focus { border-color: #71717a; background: #fff; }
+    .model-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .filter-chip:hover { background: var(--bg-subtle); color: var(--text); }
+    .filter-chip.active {
+      background: #18181b;
+      color: #ffffff;
+    }
+    .model-menu-count {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+    .model-menu-list {
+      overflow-y: auto;
+      padding: 5px;
+      max-height: 280px;
+    }
+    .model-opt-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .type-pill {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .extra-params {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .extra-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      cursor: pointer;
+    }
 
     /* Aspect ratio icon box */
     .ratio-icon {
@@ -1264,7 +1361,24 @@
               </span>
               <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <div id="modelMenu" class="dropdown-menu" role="listbox"></div>
+            <div id="modelMenu" class="dropdown-menu model-menu" role="listbox">
+              <div class="model-menu-head">
+                <div class="model-search-row">
+                  <input id="modelSearchInput" class="model-search" type="text" placeholder="搜索模型名或 ID（如 nano-banana、gpt、qwen）" autocomplete="off">
+                  <button id="modelRefreshBtn" class="icon-btn sm" type="button" title="从 WaveSpeed 刷新全部模型">
+                    <svg id="modelRefreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+                  </button>
+                </div>
+                <div class="model-filter-row">
+                  <button class="filter-chip active" data-filter="gen" type="button">生图/编辑</button>
+                  <button class="filter-chip" data-filter="t2i" type="button">文生图</button>
+                  <button class="filter-chip" data-filter="i2i" type="button">图生图</button>
+                  <button class="filter-chip" data-filter="tools" type="button">工具</button>
+                  <span id="modelMenuCount" class="model-menu-count">5 个</span>
+                </div>
+              </div>
+              <div id="modelMenuList" class="model-menu-list"></div>
+            </div>
           </div>
         </div>
 
@@ -1378,9 +1492,14 @@
         </div>
 
         <!-- Seed (Qwen / Z-Image) -->
-        <div id="seedField" class="field field-last" style="display:none;">
+        <div id="seedField" class="field" style="display:none;">
           <div class="label-row"><span class="label-left">随机种子 (-1 随机)</span></div>
           <input id="seedInput" class="text-input" type="number" value="-1" step="1">
+        </div>
+
+        <!-- Extra schema-driven params for dynamic models -->
+        <div id="extraParamsField" class="field field-last" style="display:none;">
+          <div id="extraParamsList" class="extra-params"></div>
         </div>
       </div>
 
@@ -1720,6 +1839,15 @@
     ];
 
     // State
+    const IMAGE_GEN_TYPES = new Set(['text-to-image', 'image-to-image']);
+    const IMAGE_TOOL_TYPES = new Set(['upscale-image', 'image-background-removal', 'image-object-removal', 'image-effects', 'image-tools', 'image-face-swap']);
+    let allModels = [...MODELS];
+    let catalogLoaded = false;
+    let catalogLoading = false;
+    let modelFilter = 'gen';
+    let modelSearch = '';
+    let extraParamValues = {};
+
     let apiKey = loadSavedKey();
     let currentModel = MODELS[0];
     let currentAspect = 'auto';
@@ -1980,23 +2108,227 @@
       infoBtn.title = `当前调用端点：${getEffectiveEndpoint()}（价格为预估值，实际以账户扣费为准）`;
     }
 
+    function prettifyModelId(modelId) {
+      const parts = String(modelId || '').split('/');
+      const raw = parts.slice(1).join(' ') || modelId;
+      return raw
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .replace(/\bV(\d)/g, 'v$1')
+        .replace(/\bGpt\b/g, 'GPT')
+        .replace(/\bSdxl\b/g, 'SDXL')
+        .replace(/\bAi\b/g, 'AI');
+    }
+
+    function normalizeApiModel(raw) {
+      const schema = raw.api_schema?.api_schemas?.[0]?.request_schema || {};
+      const props = schema.properties || {};
+      const required = Array.isArray(schema.required) ? schema.required : [];
+      const hasImagesArr = props.images && props.images.type === 'array';
+      const hasSingleImg = props.image && props.image.type === 'string';
+      const maxImages = hasImagesArr ? (props.images.maxItems || 10) : (hasSingleImg ? 1 : 0);
+      const imageField = hasImagesArr ? 'images' : (hasSingleImg ? 'image' : '');
+      const basePrice = typeof raw.base_price === 'number' ? raw.base_price : 0;
+      const isSeedream55 = raw.model_id === 'bytedance/seedream-v5.5' || raw.model_id === 'bytedance/seedream-v5.5/edit';
+      return {
+        id: raw.model_id,
+        name: prettifyModelId(raw.model_id),
+        badge: '',
+        category: IMAGE_GEN_TYPES.has(raw.type) ? (raw.type === 'text-to-image' ? 't2i' : 'i2i') : 'tools',
+        rawType: raw.type || '',
+        sortOrder: raw.sort_order || 0,
+        t2i: raw.model_id,
+        edit: raw.model_id,
+        maxImages,
+        imageField,
+        promptRequired: required.includes('prompt'),
+        hasPrompt: Boolean(props.prompt),
+        supportsAspect: Boolean(props.aspect_ratio),
+        aspectEnum: Array.isArray(props.aspect_ratio?.enum) ? props.aspect_ratio.enum : null,
+        supportsRes: Array.isArray(props.resolution?.enum) ? props.resolution.enum : null,
+        supportsFmt: Array.isArray(props.output_format?.enum) ? props.output_format.enum : null,
+        supportsBg: Array.isArray(props.background?.enum) ? props.background.enum : null,
+        bgEnum: Array.isArray(props.background?.enum) ? props.background.enum : null,
+        supportsSize: Boolean(props.size),
+        supportsStrength: Boolean(props.strength),
+        supportsSeed: Boolean(props.seed),
+        extraProps: Object.entries(props).filter(([k, v]) => {
+          if (['prompt', 'images', 'image', 'aspect_ratio', 'resolution', 'output_format', 'background', 'size', 'strength', 'seed', 'enable_sync_mode', 'enable_base64_output'].includes(k)) return false;
+          return v && ['string', 'integer', 'number', 'boolean'].includes(v.type);
+        }),
+        discount: isSeedream55 ? 0.05 : 0,
+        basePrice,
+        icon: raw.model_id.startsWith('bytedance/seedream') ? SEEDREAM_ICON : OTHER_ICON,
+        price: () => basePrice,
+        isDynamic: true,
+      };
+    }
+
+    async function fetchModelsCatalog(force = false) {
+      if (!apiKey || catalogLoading) return;
+      const cacheKey = 'ws_studio_models_cache_v1';
+      if (!force) {
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+          if (cached && Date.now() - cached.ts < 30 * 60 * 1000 && Array.isArray(cached.items) && cached.items.length > 0) {
+            applyCatalogItems(cached.items);
+            return;
+          }
+        } catch {}
+      }
+      catalogLoading = true;
+      const icon = document.getElementById('modelRefreshIcon');
+      if (icon) icon.classList.add('spinning');
+      try {
+        const json = await apiFetch('/models');
+        const list = Array.isArray(json?.data) ? json.data : (json?.data?.items || []);
+        const filtered = list
+          .filter((m) => IMAGE_GEN_TYPES.has(m.type) || IMAGE_TOOL_TYPES.has(m.type))
+          .sort((a, b) => (b.sort_order || 0) - (a.sort_order || 0));
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items: filtered })); } catch {}
+        applyCatalogItems(filtered);
+        if (force) showToast(`已同步 ${filtered.length} 个图像模型`);
+      } catch (e) {
+        console.warn('Models catalog fetch failed:', e);
+        if (force) showToast('刷新模型列表失败：' + e.message, true);
+      } finally {
+        catalogLoading = false;
+        if (icon) icon.classList.remove('spinning');
+      }
+    }
+
+    function applyCatalogItems(rawList) {
+      const normalized = rawList.map(normalizeApiModel);
+      // Pin our smart auto-paired Seedream 5.5 first, and avoid duplicating raw seedream-v5.5 entries right beneath?
+      // Keep raw entries searchable/selectable too, just pinned smart entry #1!
+      const pinned = Object.assign({}, MODELS[0], { category: 'gen', sortOrder: 999999, rawType: 'auto' });
+      allModels = [pinned, ...normalized];
+      catalogLoaded = true;
+      renderModelMenu();
+    }
+
+    function getFilteredModels() {
+      const q = modelSearch.trim().toLowerCase();
+      return allModels.filter((m) => {
+        if (m.id === 'seedream-5.5') {
+          if (modelFilter === 'tools') return false;
+          if (!q) return true;
+        }
+        const cat = m.category || (m.id === 'qwen-edit-plus' || m.id === 'nano-banana-pro-edit' ? 'i2i' : 'gen');
+        if (modelFilter === 'gen' && cat === 'tools') return false;
+        if (modelFilter === 't2i' && cat !== 't2i' && cat !== 'gen') return false;
+        if (modelFilter === 'i2i' && cat !== 'i2i' && cat !== 'gen' && (m.maxImages || 0) === 0) return false;
+        if (modelFilter === 'tools' && cat !== 'tools') return false;
+        if (!q) return true;
+        return (
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.id || '').toLowerCase().includes(q) ||
+          (m.t2i || '').toLowerCase().includes(q) ||
+          (m.edit || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
     function renderModelMenu() {
-      const menu = document.getElementById('modelMenu');
-      menu.innerHTML = MODELS.map((m) => `
-        <button class="dropdown-item ${m.id === currentModel.id ? 'active' : ''}" data-model="${m.id}" type="button">
-          <span class="dropdown-item-left">
-            ${m.icon}
-            <span>${escapeHtml(m.name)}</span>
-            ${m.badge ? `<span class="hot-badge">${escapeHtml(m.badge)}</span>` : ''}
+      const listEl = document.getElementById('modelMenuList');
+      const countEl = document.getElementById('modelMenuCount');
+      const matches = getFilteredModels();
+      const shown = matches.slice(0, 120);
+      if (countEl) {
+        countEl.textContent = matches.length > shown.length ? `${shown.length}/${matches.length}` : `${matches.length} 个`;
+      }
+      if (shown.length === 0) {
+        listEl.innerHTML = `<div style="padding:18px 12px;text-align:center;font-size:12.5px;color:#71717a;">未找到匹配模型</div>`;
+        return;
+      }
+      listEl.innerHTML = shown.map((m) => {
+        const subId = m.id === 'seedream-5.5' ? '文生图 / 编辑自动切换' : (m.t2i || m.id);
+        const typeLabel = m.id === 'seedream-5.5' ? '' : m.rawType === 'text-to-image' ? '文生图' : m.rawType === 'image-to-image' ? '图生图' : m.rawType ? '工具' : '';
+        return `
+        <button class="dropdown-item ${m.id === currentModel.id ? 'active' : ''}" data-model="${escapeHtml(m.id)}" type="button" style="align-items:flex-start;padding:7px 9px;">
+          <span class="dropdown-item-left" style="align-items:flex-start;min-width:0;flex:1;">
+            <span style="margin-top:2px;flex-shrink:0;">${m.icon}</span>
+            <span style="min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;">
+              <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${escapeHtml(m.name)}</span>
+                ${m.badge ? `<span class="hot-badge">${escapeHtml(m.badge)}</span>` : ''}
+                ${typeLabel ? `<span class="type-pill">${typeLabel}</span>` : ''}
+              </span>
+              <span class="model-opt-sub">${escapeHtml(subId)}</span>
+            </span>
           </span>
-          <span class="dropdown-item-meta">${formatUsd(m.price('1k', false))}</span>
-        </button>
-      `).join('');
-      menu.querySelectorAll('.dropdown-item').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const found = MODELS.find((x) => x.id === btn.dataset.model);
+          <span class="dropdown-item-meta" style="margin-top:2px;">${formatUsd(m.price('1k', false))}</span>
+        </button>`;
+      }).join('');
+      listEl.querySelectorAll('.dropdown-item').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const found = allModels.find((x) => x.id === btn.dataset.model);
           if (found) selectModel(found);
           document.getElementById('modelSelect').classList.remove('open');
+        });
+      });
+    }
+
+    function renderExtraParams(m) {
+      const field = document.getElementById('extraParamsField');
+      const list = document.getElementById('extraParamsList');
+      extraParamValues = {};
+      const extras = Array.isArray(m.extraProps) ? m.extraProps : [];
+      if (extras.length === 0) {
+        field.style.display = 'none';
+        list.innerHTML = '';
+        return;
+      }
+      field.style.display = '';
+      list.innerHTML = extras.map(([key, prop]) => {
+        const label = prettifyModelId('x/' + key);
+        const defVal = prop.default;
+        if (prop.type === 'boolean') {
+          extraParamValues[key] = Boolean(defVal);
+          return `
+            <label class="extra-toggle">
+              <span title="${escapeHtml(prop.description || key)}">${escapeHtml(label)}</span>
+              <input type="checkbox" data-extra-key="${escapeHtml(key)}" ${defVal ? 'checked' : ''}>
+            </label>`;
+        }
+        if (Array.isArray(prop.enum)) {
+          const val = defVal !== undefined ? String(defVal) : '';
+          extraParamValues[key] = val;
+          return `
+            <div>
+              <div class="label-row"><span class="label-left" title="${escapeHtml(prop.description || key)}">${escapeHtml(label)}</span></div>
+              <select class="plain-select extra-ctrl" data-extra-key="${escapeHtml(key)}" data-extra-type="enum">
+                <option value="">默认</option>
+                ${prop.enum.map((ev) => `<option value="${escapeHtml(ev)}" ${String(ev) === val ? 'selected' : ''}>${escapeHtml(ev)}</option>`).join('')}
+              </select>
+            </div>`;
+        }
+        const isNum = prop.type === 'integer' || prop.type === 'number';
+        extraParamValues[key] = defVal !== undefined ? defVal : '';
+        return `
+          <div>
+            <div class="label-row"><span class="label-left" title="${escapeHtml(prop.description || key)}">${escapeHtml(label)}</span></div>
+            <input class="text-input extra-ctrl" data-extra-key="${escapeHtml(key)}" data-extra-type="${prop.type}" type="${isNum ? 'number' : 'text'}" ${isNum ? 'step="any"' : ''} value="${escapeHtml(defVal ?? '')}" placeholder="${escapeHtml(prop.description ? prop.description.slice(0, 42) : key)}">
+          </div>`;
+      }).join('');
+
+      list.querySelectorAll('select.extra-ctrl').forEach((sel) => {
+        enhanceSelect(sel, false);
+      });
+      list.querySelectorAll('input[type="checkbox"][data-extra-key]').forEach((cb) => {
+        cb.addEventListener('change', () => { extraParamValues[cb.dataset.extraKey] = cb.checked; });
+      });
+      list.querySelectorAll('.extra-ctrl').forEach((el) => {
+        el.addEventListener('input', () => {
+          const t = el.dataset.extraType;
+          const v = el.value;
+          extraParamValues[el.dataset.extraKey] = (t === 'integer' || t === 'number') ? (v === '' ? '' : Number(v)) : v;
+        });
+        el.addEventListener('change', () => {
+          const t = el.dataset.extraType;
+          const v = el.value;
+          extraParamValues[el.dataset.extraKey] = (t === 'integer' || t === 'number') ? (v === '' ? '' : Number(v)) : v;
         });
       });
     }
@@ -2013,9 +2345,32 @@
         badge.style.display = 'none';
       }
 
+      // Prompt visibility / requirement
+      const promptField = document.getElementById('promptInput').closest('.field');
+      promptField.style.display = m.hasPrompt === false ? 'none' : '';
+      const reqDot = promptField.querySelector('.req-dot');
+      if (reqDot) reqDot.style.display = m.promptRequired === false ? 'none' : '';
+
+      // Reference image section
+      const maxImg = typeof m.maxImages === 'number' ? m.maxImages : 0;
+      document.getElementById('refSection').style.display = maxImg > 0 ? '' : 'none';
+      const refHint = document.getElementById('refHint');
+      if (refHint) {
+        refHint.textContent = m.id === 'seedream-5.5'
+          ? '添加图像即可编辑，留空则根据文本生成。'
+          : m.rawType === 'image-to-image' || m.rawType === 'tools' || m.category === 'tools'
+            ? `此模型支持最多 ${maxImg} 张输入图像。`
+            : `可选上传最多 ${maxImg} 张参考图。`;
+      }
+
       // Toggle controls based on schema
       document.getElementById('aspectField').style.display = m.supportsAspect ? '' : 'none';
       document.getElementById('bgField').style.display = m.supportsBg ? '' : 'none';
+      if (m.bgEnum) {
+        const bgSel = document.getElementById('bgSelect');
+        const labelMap = { auto: '自动', transparent: '透明', opaque: '不透明' };
+        bgSel.innerHTML = m.bgEnum.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(labelMap[v] || v)}</option>`).join('');
+      }
       document.getElementById('sizeField').style.display = m.supportsSize ? '' : 'none';
       document.getElementById('seedField').style.display = m.supportsSeed ? '' : 'none';
       document.getElementById('strengthField').style.display = m.supportsStrength && getFilledRefs().length > 0 ? '' : 'none';
@@ -2031,29 +2386,41 @@
         if (m.supportsRes) {
           const sel = document.getElementById('resSelect');
           const cur = sel.value;
-          sel.innerHTML = m.supportsRes.map((r) => `<option value="${r}">${r.toUpperCase()}</option>`).join('');
+          sel.innerHTML = m.supportsRes.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(String(r).toUpperCase())}</option>`).join('');
           sel.value = m.supportsRes.includes(cur) ? cur : m.supportsRes[0];
         }
         if (m.supportsFmt) {
           const sel = document.getElementById('fmtSelect');
           const cur = sel.value;
-          sel.innerHTML = m.supportsFmt.map((f) => `<option value="${f}">${f.toUpperCase()}</option>`).join('');
+          sel.innerHTML = m.supportsFmt.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(String(f).toUpperCase())}</option>`).join('');
           sel.value = m.supportsFmt.includes(cur) ? cur : m.supportsFmt[0];
         }
       } else {
         resFmtField.style.display = 'none';
       }
 
-      if (refSlots.length > m.maxImages) refSlots = refSlots.slice(0, m.maxImages);
-      if (refSlots.length === 0) refSlots = [{ url: '', name: '', uploading: false, error: '' }];
+      renderExtraParams(m);
+      if (maxImg > 0 && refSlots.length > maxImg) refSlots = refSlots.slice(0, maxImg);
+      if (maxImg > 0 && refSlots.length === 0) refSlots = [{ url: '', name: '', uploading: false, error: '' }];
+      renderAspectMenu();
       renderRefSlots();
       renderModelMenu();
+      syncAllEnhancedSelects();
       updatePricing();
     }
 
     function renderAspectMenu() {
       const menu = document.getElementById('aspectMenu');
-      menu.innerHTML = ASPECT_OPTIONS.map((opt) => `
+      const allowed = currentModel.aspectEnum
+        ? ASPECT_OPTIONS.filter((o) => o.value === 'auto' || currentModel.aspectEnum.includes(o.value))
+        : ASPECT_OPTIONS;
+      if (currentModel.aspectEnum) {
+        for (const v of currentModel.aspectEnum) {
+          if (!allowed.some((o) => o.value === v)) allowed.push({ value: v, label: v, sub: '', w: 12, h: 12 });
+        }
+      }
+      if (!allowed.some((o) => o.value === currentAspect)) currentAspect = 'auto';
+      menu.innerHTML = allowed.map((opt) => `
         <button class="dropdown-item ${opt.value === currentAspect ? 'active' : ''}" data-aspect="${opt.value}" type="button">
           <span class="dropdown-item-left">
             <span class="ratio-icon">${ratioIconHtml(opt)}</span>
@@ -2437,7 +2804,8 @@
     async function handleGenerate() {
       if (!apiKey) { openKeyModal(); return; }
       const prompt = document.getElementById('promptInput').value.trim();
-      if (!prompt) {
+      const promptNeeded = currentModel.hasPrompt !== false && currentModel.promptRequired !== false;
+      if (promptNeeded && !prompt) {
         showToast('请先输入提示词', true);
         document.getElementById('promptInput').focus();
         return;
@@ -2445,11 +2813,17 @@
 
       const refs = getFilledRefs();
       const endpoint = getEffectiveEndpoint();
-      const body = { prompt };
+      const body = {};
+      if (currentModel.hasPrompt !== false && prompt) {
+        body.prompt = prompt;
+      }
 
-      if (refs.length > 0) {
-        if (currentModel.id === 'z-image-turbo') body.image = refs[0];
+      if (refs.length > 0 && (currentModel.maxImages || 0) > 0) {
+        if (currentModel.imageField === 'image' || currentModel.id === 'z-image-turbo') body.image = refs[0];
         else body.images = refs;
+      } else if (currentModel.isDynamic && (currentModel.rawType === 'image-to-image' || currentModel.category === 'tools') && currentModel.maxImages > 0 && refs.length === 0) {
+        showToast('当前模型需要至少上传 1 张参考图像', true);
+        return;
       }
       if (currentModel.supportsAspect && currentAspect !== 'auto') {
         body.aspect_ratio = currentAspect;
@@ -2473,6 +2847,11 @@
       if (currentModel.supportsSeed) {
         const sd = Number(document.getElementById('seedInput').value);
         if (!Number.isNaN(sd)) body.seed = sd;
+      }
+      for (const [k, v] of Object.entries(extraParamValues)) {
+        if (v !== '' && v !== null && v !== undefined) {
+          body[k] = v;
+        }
       }
 
       // Save recent prompt
@@ -2641,6 +3020,11 @@
     document.getElementById('clearKeyBtn').addEventListener('click', () => {
       apiKey = '';
       try { localStorage.removeItem(STORAGE_KEY_API); } catch {}
+      // Reset all models catalog on clear
+      allModels = [...MODELS];
+      catalogLoaded = false;
+      try { sessionStorage.removeItem('ws_studio_models_cache_v1'); } catch {}
+      renderModelMenu();
       predictions = [];
       activeTasks.clear();
       document.getElementById('balanceBtn').textContent = '$--';
@@ -2683,6 +3067,7 @@
         setTimeout(() => {
           closeKeyModal();
           loadHistory(1, false);
+          fetchModelsCatalog(false);
         }, 400);
       } catch (err) {
         msg.textContent = err.message || '连接失败，请检查网络或 Key';
@@ -2693,7 +3078,10 @@
       }
     });
 
-    // Close all custom select dropdowns except optional one
+    // Keep enhanceSelect array clean when re-rendering extra params
+    function enhanceExtraSelects(container) {
+      container.querySelectorAll('select.extra-ctrl').forEach((sel) => enhanceSelect(sel, false));
+    }
     function closeAllSelects(exceptWrap = null) {
       document.querySelectorAll('.select-wrap.open').forEach((w) => {
         if (w !== exceptWrap) w.classList.remove('open');
@@ -2714,7 +3102,7 @@
 
     // Replace native <select> elements with uniform custom dropdowns (avoids native double-arrow glitches)
     const enhancedSelectSyncs = [];
-    function enhanceSelect(selectEl) {
+    function enhanceSelect(selectEl, persist = true) {
       const wrap = document.createElement('div');
       wrap.className = 'select-wrap';
       const trigger = document.createElement('button');
@@ -2770,7 +3158,7 @@
       const obs = new MutationObserver(sync);
       obs.observe(selectEl, { childList: true, subtree: true });
       sync();
-      enhancedSelectSyncs.push(sync);
+      if (persist) enhancedSelectSyncs.push(sync);
       return sync;
     }
 
@@ -2779,6 +3167,23 @@
     }
 
     // Dropdown toggles
+    document.getElementById('modelMenu').addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('modelSearchInput').addEventListener('input', (e) => {
+      modelSearch = e.target.value;
+      renderModelMenu();
+    });
+    document.getElementById('modelRefreshBtn').addEventListener('click', () => {
+      if (!apiKey) { openKeyModal(); return; }
+      fetchModelsCatalog(true);
+    });
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        modelFilter = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderModelMenu();
+      });
+    });
+
     document.getElementById('modelTrigger').addEventListener('click', (e) => {
       e.stopPropagation();
       const wrap = document.getElementById('modelSelect');
@@ -2787,6 +3192,8 @@
       if (willOpen) {
         positionMenu(wrap, document.getElementById('modelMenu'));
         wrap.classList.add('open');
+        if (apiKey && !catalogLoaded) fetchModelsCatalog(false);
+        setTimeout(() => document.getElementById('modelSearchInput').focus(), 20);
       } else {
         wrap.classList.remove('open');
       }
@@ -2947,6 +3354,7 @@
     if (apiKey) {
       fetchBalance().catch(() => {});
       loadHistory(1, false);
+      fetchModelsCatalog(false);
     } else {
       openKeyModal();
     }
