@@ -1796,28 +1796,13 @@
         </div>
         <label class="check-row">
           <input id="rememberKeyChk" type="checkbox" checked>
-          <span>记住 Key 到当前浏览器（加密/混淆存储，不明文落盘）</span>
+          <span>记住 Key 到当前浏览器（加密混淆保存，下次打开免输入）</span>
         </label>
-        <div id="passphraseWrap" style="margin-top:10px;">
-          <input id="keyPassInput" class="text-input" type="password" placeholder="可选：设置本地解锁口令（留空则自动混淆免输入）" autocomplete="new-password" style="height:38px;font-size:12.5px;">
-          <div style="font-size:11.5px;color:#71717a;margin-top:4px;">填口令启用 Web Crypto <code>AES-GCM</code> 加密，下次打开需输口令；留空仅做本地混淆防一眼看到明文。</div>
-        </div>
         <div id="keyModalMsg" class="modal-msg"></div>
         <div class="modal-actions">
           <button id="clearKeyBtn" class="btn-ghost" type="button" style="display:none;">清除 Key</button>
           <span class="spacer"></span>
           <button id="saveKeyBtn" class="btn-dark" type="submit">验证并进入</button>
-        </div>
-      </form>
-      <form id="unlockForm" autocomplete="off" style="display:none;">
-        <div class="key-input-wrap">
-          <input id="unlockPassInput" class="key-input" type="password" placeholder="输入本地解锁口令" autocomplete="current-password">
-        </div>
-        <div id="unlockModalMsg" class="modal-msg"></div>
-        <div class="modal-actions">
-          <button id="unlockResetBtn" class="btn-ghost" type="button">换新 Key / 清除</button>
-          <span class="spacer"></span>
-          <button id="unlockBtn" class="btn-dark" type="submit">解锁</button>
         </div>
       </form>
       <div class="modal-foot">
@@ -2114,7 +2099,6 @@
     let lastUnoptimizedPrompt = '';
 
     let apiKey = '';
-    let hasLockedKey = false;
     let lightboxPredId = '';
     let currentModel = MODELS[0];
     let currentAspect = 'auto';
@@ -2134,7 +2118,7 @@
     let historyLoading = false;
     let localMeta = loadJson(STORAGE_KEY_META, {}); // id -> { prompt, params }
 
-    // Key obfuscation (no passphrase) & optional Web Crypto PBKDF2 + AES-GCM encryption
+    // Local key obfuscation so raw wsk_... is never stored in plaintext in localStorage
     const OBF_TAG = 'ws-studio-local-v1';
     function bytesToB64(bytes) {
       let s = '';
@@ -2170,54 +2154,23 @@
       const ct = b64ToBytes(parts[3]);
       return new TextDecoder().decode(xorTransform(ct, nonce));
     }
-    async function deriveAesKey(passphrase, salt) {
-      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
-      return crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-        base,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt', 'decrypt']
-      );
-    }
-    async function encryptKeyWithPass(plain, passphrase) {
-      if (!window.crypto?.subtle) throw new Error('当前浏览器环境不支持 AES-GCM，请留空口令改用混淆保存');
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const aes = await deriveAesKey(passphrase, salt);
-      const buf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(plain));
-      return `enc:v2:${bytesToB64(salt)}:${bytesToB64(iv)}:${bytesToB64(new Uint8Array(buf))}`;
-    }
-    async function decryptKeyWithPass(stored, passphrase) {
-      if (!window.crypto?.subtle) throw new Error('当前浏览器环境不支持 Web Crypto 解密');
-      const parts = stored.split(':');
-      if (parts.length !== 5) throw new Error('已保存的密文格式无效');
-      const salt = b64ToBytes(parts[2]);
-      const iv = b64ToBytes(parts[3]);
-      const ct = b64ToBytes(parts[4]);
-      const aes = await deriveAesKey(passphrase, salt);
-      const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aes, ct);
-      return new TextDecoder().decode(buf);
-    }
-    function loadStoredKeyState() {
+    function loadSavedKey() {
       let raw = '';
-      try { raw = localStorage.getItem(STORAGE_KEY_API) || ''; } catch { return { key: '', locked: false }; }
-      if (!raw) return { key: '', locked: false };
-      if (raw.startsWith('enc:v2:')) return { key: '', locked: true };
+      try { raw = localStorage.getItem(STORAGE_KEY_API) || ''; } catch { return ''; }
+      if (!raw || raw.startsWith('enc:v2:')) return '';
       if (raw.startsWith('obf:v1:')) {
-        try { return { key: deobfuscateKey(raw), locked: false }; } catch { return { key: '', locked: false }; }
+        try { return deobfuscateKey(raw); } catch { return ''; }
       }
       // Auto-migrate legacy plaintext entry into obfuscated format
       try { localStorage.setItem(STORAGE_KEY_API, obfuscateKey(raw)); } catch {}
-      return { key: raw, locked: false };
+      return raw;
     }
-    async function saveKeyToStorage(plain, remember, passphrase) {
+    function saveKeyToStorage(plain, remember) {
       if (!remember) {
         try { localStorage.removeItem(STORAGE_KEY_API); } catch {}
         return;
       }
-      const value = passphrase ? await encryptKeyWithPass(plain, passphrase) : obfuscateKey(plain);
-      try { localStorage.setItem(STORAGE_KEY_API, value); } catch {}
+      try { localStorage.setItem(STORAGE_KEY_API, obfuscateKey(plain)); } catch {}
     }
     function loadJson(key, fallback) {
       try { return JSON.parse(localStorage.getItem(key) || '') || fallback; } catch { return fallback; }
@@ -3479,20 +3432,8 @@
     }
 
     // Modals
-    function openKeyModal(mode = 'auto') {
-      const showUnlock = (mode === 'unlock') || (mode === 'auto' && hasLockedKey && !apiKey);
-      document.getElementById('keyForm').style.display = showUnlock ? 'none' : '';
-      document.getElementById('unlockForm').style.display = showUnlock ? '' : 'none';
-      document.getElementById('keyModalTitle').textContent = showUnlock ? '解锁已加密的 API Key' : '连接 WaveSpeed API';
-      if (showUnlock) {
-        document.getElementById('unlockPassInput').value = '';
-        document.getElementById('unlockModalMsg').className = 'modal-msg';
-        document.getElementById('keyModal').classList.add('show');
-        setTimeout(() => document.getElementById('unlockPassInput').focus(), 40);
-        return;
-      }
+    function openKeyModal() {
       document.getElementById('apiKeyInput').value = apiKey;
-      document.getElementById('keyPassInput').value = '';
       document.getElementById('clearKeyBtn').style.display = apiKey ? 'inline-flex' : 'none';
       const msg = document.getElementById('keyModalMsg');
       msg.className = 'modal-msg';
@@ -3763,44 +3704,8 @@
       inp.type = hidden ? 'text' : 'password';
       document.getElementById('keyToggleBtn').textContent = hidden ? '隐藏' : '显示';
     });
-    document.getElementById('rememberKeyChk').addEventListener('change', (e) => {
-      document.getElementById('passphraseWrap').style.display = e.target.checked ? '' : 'none';
-    });
-    document.getElementById('unlockResetBtn').addEventListener('click', () => {
-      hasLockedKey = false;
-      apiKey = '';
-      try { localStorage.removeItem(STORAGE_KEY_API); } catch {}
-      updateApiPill();
-      openKeyModal('edit');
-    });
-    document.getElementById('unlockForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pass = document.getElementById('unlockPassInput').value;
-      const msg = document.getElementById('unlockModalMsg');
-      if (!pass) {
-        msg.textContent = '请输入解锁口令';
-        msg.className = 'modal-msg show err';
-        return;
-      }
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY_API) || '';
-        const plain = await decryptKeyWithPass(stored, pass);
-        apiKey = plain;
-        hasLockedKey = false;
-        updateApiPill();
-        closeKeyModal();
-        fetchBalance().catch(() => {});
-        loadHistory(1, false);
-        fetchModelsCatalog(false);
-        showToast('已解锁');
-      } catch {
-        msg.textContent = '口令不正确，或密文已损坏';
-        msg.className = 'modal-msg show err';
-      }
-    });
     document.getElementById('clearKeyBtn').addEventListener('click', () => {
       apiKey = '';
-      hasLockedKey = false;
       try { localStorage.removeItem(STORAGE_KEY_API); } catch {}
       // Reset all models catalog on clear
       featuredModels = [...MODELS];
@@ -3839,16 +3744,12 @@
           throw new Error(res.status === 401 || res.status === 403 ? 'API Key 无效或已失效' : (json?.message || `HTTP ${res.status}`));
         }
         apiKey = val;
-        hasLockedKey = false;
         const remember = document.getElementById('rememberKeyChk').checked;
-        const pass = document.getElementById('keyPassInput').value;
-        await saveKeyToStorage(val, remember, pass);
+        saveKeyToStorage(val, remember);
         const bal = json?.data?.balance;
         if (typeof bal === 'number') document.getElementById('balanceBtn').textContent = '$' + Number(bal.toFixed(5));
         updateApiPill();
-        msg.textContent = remember
-          ? (pass ? '验证成功！Key 已用 AES-GCM 加密保存。' : '验证成功！Key 已混淆保存。')
-          : '验证成功！（仅本次会话有效）';
+        msg.textContent = remember ? '验证成功！Key 已加密混淆保存。' : '验证成功！（仅本次会话有效）';
         msg.className = 'modal-msg show ok';
         setTimeout(() => {
           closeKeyModal();
@@ -4163,9 +4064,7 @@
     }, 1000);
 
     // Init
-    const storedState = loadStoredKeyState();
-    apiKey = storedState.key;
-    hasLockedKey = storedState.locked;
+    apiKey = loadSavedKey();
     ['resSelect', 'fmtSelect', 'bgSelect', 'sizePreset'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) enhanceSelect(el);
@@ -4181,10 +4080,8 @@
       fetchBalance().catch(() => {});
       loadHistory(1, false);
       fetchModelsCatalog(false);
-    } else if (hasLockedKey) {
-      openKeyModal('unlock');
     } else {
-      openKeyModal('edit');
+      openKeyModal();
     }
   </script>
 </body>
