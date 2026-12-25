@@ -1,6 +1,6 @@
 # WaveSpeed Key Studio
 
-方便填入 **WaveSpeed API Key** 即可直接使用的轻量工具集，零后端部署、无第三方依赖，仓库内不包含任何 API Key。
+方便填入 **WaveSpeed API Key** 即可直接使用的轻量工具集，零后端部署、无第三方依赖，代码全公开透明，仓库内不包含任何 API Key。
 
 ## 包含内容
 
